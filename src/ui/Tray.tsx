@@ -44,7 +44,7 @@ function TrayButton({ item, src }: { item: TrayItem; src: string | null }) {
         ? <img src={src} alt="" width={40} height={40} draggable={false} />
         : <span className="swatch" style={{ background: COLORS[color].hex }} />}
       <span className="tray-label">
-        {PARTS[partId].label} <span className="muted">{COLORS[color].label}</span>
+        <span>{PARTS[partId].label}</span> <span className="muted">{COLORS[color].label}</span>
       </span>
       <span className="tray-count">×{remaining}</span>
     </button>
