@@ -1,0 +1,168 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { explodedPos } from '../domain/explode';
+import type { Vec3 } from '../domain/types';
+import { useBloom } from '../state/store';
+import { createDirector, type Director, type TimelineFactory, type TweenVars } from './director';
+
+interface Tween { target: Record<string, number>; vars: TweenVars; at: number }
+interface FakeTl {
+  tweens: Tween[];
+  progressCalls: number[];
+  onComplete: () => void;
+}
+
+const log: string[] = [];
+let tls: FakeTl[] = [];
+const factory: TimelineFactory = ({ onComplete }) => {
+  const tl: FakeTl = { tweens: [], progressCalls: [], onComplete };
+  const n = tls.length;
+  tls.push(tl);
+  log.push(`create#${n}`);
+  let done = false;
+  const api = {
+    to(target: object, vars: TweenVars, at = 0) { tl.tweens.push({ target: target as Record<string, number>, vars, at }); return api; },
+    progress(v: number) { log.push(`progress#${n}(${v})`); tl.progressCalls.push(v); done = true; return api; },
+    isActive: () => !done,
+    time: () => 0,
+    kill() {},
+  };
+  return api;
+};
+
+const S = () => useBloom.getState();
+const bp = () => S().blueprint!;
+const brick = (id: string) => bp().bricks.find((b) => b.id === id)!;
+const sub = (a: Vec3, b: Vec3) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+const scaleV = (a: Vec3, k: number) => ({ x: a.x * k, y: a.y * k, z: a.z * k });
+const expectAt = (vars: TweenVars, p: Vec3) => {
+  expect(vars.x).toBeCloseTo(p.x);
+  expect(vars.y).toBeCloseTo(p.y);
+  expect(vars.z).toBeCloseTo(p.z);
+};
+const tweensOf = (tl: FakeTl, id: string, d: Director) => tl.tweens.filter((t) => t.target === (d.get(id) as unknown));
+const total = (ts: Tween[]) => ts.reduce((s, t) => s + (t.vars.duration ?? 0), 0);
+
+let reduced = false;
+let d: Director;
+
+beforeEach(() => {
+  log.length = 0;
+  tls = [];
+  reduced = false;
+  S().selectFlower('aster');
+  useBloom.setState({ placed: new Set(), mode: 'BUILD', history: [], future: [], explode: 0 });
+  d = createDirector({ timeline: factory, reducedMotion: () => reduced });
+});
+afterEach(() => d.dispose());
+
+describe('TKT-003 AC-6: animation director', () => {
+  it('place: 300 ms fly power2.out to slot − insertDir×1.5, then 150 ms seat back.out(2) to the slot', () => {
+    S().placeNext();
+    expect(tls).toHaveLength(1);
+    const b = brick('base-01');
+    const slot = explodedPos(b, 0, bp().bricks);
+    const [fly, seat] = tweensOf(tls[0]!, 'base-01', d);
+    expect(fly!.vars).toMatchObject({ duration: 0.3, ease: 'power2.out', opacity: 1 });
+    expectAt(fly!.vars, sub(slot, scaleV(b.insertDir, 1.5)));
+    expect(seat!.vars).toMatchObject({ duration: 0.15, ease: 'back.out(2)' });
+    expect(seat!.at).toBeCloseTo(0.3);
+    expectAt(seat!.vars, slot);
+    // starts at a spawn point above the approach point, invisible
+    const a = d.get('base-01')!;
+    expect(a.y).toBeGreaterThan(fly!.vars.y!);
+    expect(a.opacity).toBe(0);
+  });
+
+  it('remove: 350 ms power2.in via slot − insertDir×1.5, fading out; brick stays animated until done', () => {
+    S().placeNext();
+    S().undo();
+    const tl = tls[1]!;
+    const ts = tweensOf(tl, 'base-01', d);
+    expect(total(ts)).toBeCloseTo(0.35);
+    expect(ts.every((t) => t.vars.ease === 'power2.in')).toBe(true);
+    const b = brick('base-01');
+    expectAt(ts[0]!.vars, sub(explodedPos(b, 0, bp().bricks), scaleV(b.insertDir, 1.5)));
+    expect(ts.at(-1)!.vars.opacity).toBe(0);
+    expect(d.ids()).toEqual(['base-01']);
+    tl.onComplete();
+    expect(d.ids()).toEqual([]);
+    expect(d.busy()).toBe(false);
+  });
+
+  it('calls progress(1) on the active timeline BEFORE creating the next one', () => {
+    S().placeNext();
+    S().placeNext();
+    S().undo();
+    expect(log).toEqual(['create#0', 'progress#0(1)', 'create#1', 'progress#1(1)', 'create#2']);
+    // the fast-forwarded brick is no longer animating; only the newest diff is
+    expect(d.ids()).toEqual(['stem-01']);
+  });
+
+  it('a finished timeline is not fast-forwarded again', () => {
+    S().placeNext();
+    tls[0]!.onComplete();
+    S().placeNext();
+    expect(tls[0]!.progressCalls).toEqual([]);
+  });
+
+  it('grouped diffs (completeStep / removeAll) stagger bricks 120 ms apart', () => {
+    for (let i = 0; i < 12; i++) S().placeNext();
+    S().completeStep();
+    const tl = tls.at(-1)!;
+    const starts = [...new Set(tl.tweens.filter((t) => t.vars.ease === 'power2.out').map((t) => t.at))];
+    expect(starts).toHaveLength(12);
+    starts.forEach((at, i) => expect(at).toBeCloseTo(i * 0.12));
+  });
+
+  it('reduced motion: fade in place, every tween ≤ 120 ms, ease none, no path', () => {
+    reduced = true;
+    S().placeNext();
+    S().undo();
+    for (const tl of tls) {
+      for (const t of tl.tweens) {
+        expect(t.vars.duration).toBeLessThanOrEqual(0.12);
+        expect(t.vars.ease).toBe('none');
+        expect(t.vars.x).toBeUndefined();
+      }
+    }
+    expect(tls[0]!.tweens[0]!.vars.opacity).toBe(1);
+    expect(tls[1]!.tweens[0]!.vars.opacity).toBe(0);
+  });
+
+  it('reduced motion defaults to prefers-reduced-motion and can be forced by settings', async () => {
+    const { prefersReducedMotion } = await import('./director');
+    expect(prefersReducedMotion()).toBe(false); // no matchMedia in node
+    useBloom.setState({ settings: { muted: false, reducedMotion: true } });
+    expect(prefersReducedMotion()).toBe(true);
+    useBloom.setState({ settings: { muted: false, reducedMotion: false } });
+  });
+
+  it('selecting a flower does not animate and clears running animations', () => {
+    S().placeNext();
+    S().selectFlower('aster');
+    expect(tls).toHaveLength(1);
+    expect(tls[0]!.progressCalls).toEqual([1]);
+    expect(d.ids()).toEqual([]);
+  });
+
+  it('notifies subscribers when the animating set changes', () => {
+    let n = 0;
+    const off = d.subscribe(() => { n++; });
+    S().placeNext();
+    expect(n).toBe(1);
+    tls[0]!.onComplete();
+    expect(n).toBe(2);
+    off();
+    S().placeNext();
+    expect(n).toBe(2);
+  });
+
+  it('during autoplay, new bricks join the running timeline instead of cutting it short', () => {
+    useBloom.setState({ autoplay: true });
+    S().placeNext();
+    S().placeNext();
+    expect(tls).toHaveLength(1);
+    expect(tls[0]!.progressCalls).toEqual([]);
+    expect(d.ids()).toEqual(['base-01', 'stem-01']);
+  });
+});
