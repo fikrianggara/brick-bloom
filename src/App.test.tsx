@@ -1,0 +1,105 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import App from './App';
+import { buildFlower } from './domain/generator/buildFlower';
+import { aster } from './domain/presets/aster';
+import { useBloom } from './state/store';
+import { HoverTooltip } from './ui/HoverTooltip';
+
+const canvasProps = vi.hoisted(() => ({ last: null as Record<string, unknown> | null }));
+vi.mock('@react-three/fiber', async (orig) => ({
+  ...(await orig<typeof import('@react-three/fiber')>()),
+  Canvas: (props: Record<string, unknown>) => {
+    canvasProps.last = props;
+    return <div data-testid="r3f-canvas" />;
+  },
+}));
+
+function mockWebGL2(available: boolean) {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+    ((id: string) => (id === 'webgl2' && available ? ({} as WebGL2RenderingContext) : null)) as never,
+  );
+}
+
+beforeEach(() => {
+  canvasProps.last = null;
+  useBloom.setState({ flowerId: null, blueprint: null, placed: new Set(), explode: 0 });
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe('TKT-002 AC-7: WebGL2 fallback', () => {
+  it('renders the static fallback instead of the canvas when getContext("webgl2") is null', () => {
+    mockWebGL2(false);
+    render(<App />);
+    expect(screen.getByRole('heading', { name: /WebGL2/ })).toBeTruthy();
+    expect(screen.getByText(/Chrome/)).toBeTruthy();
+    expect(screen.queryByTestId('r3f-canvas')).toBeNull();
+    expect(canvasProps.last).toBeNull();
+  });
+
+  it('renders the canvas when WebGL2 is available', () => {
+    mockWebGL2(true);
+    render(<App />);
+    expect(screen.getByTestId('r3f-canvas')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: /WebGL2/ })).toBeNull();
+  });
+});
+
+describe('TKT-002 AC-8: Canvas uses frameloop="demand"', () => {
+  it('passes frameloop demand to the R3F Canvas', () => {
+    mockWebGL2(true);
+    render(<App />);
+    expect(canvasProps.last?.frameloop).toBe('demand');
+  });
+});
+
+describe('TKT-002 AC-4: explode slider and E key', () => {
+  it('loads Aster on start and shows its name', () => {
+    mockWebGL2(true);
+    render(<App />);
+    expect(useBloom.getState().flowerId).toBe('aster');
+    expect(screen.getByText('Aster')).toBeTruthy();
+  });
+
+  it('slider spans 0..1 and writes explode to the store', () => {
+    mockWebGL2(true);
+    render(<App />);
+    const slider = screen.getByRole('slider', { name: /Explode/ }) as HTMLInputElement;
+    expect(slider.min).toBe('0');
+    expect(slider.max).toBe('1');
+    fireEvent.change(slider, { target: { value: '0.4' } });
+    expect(useBloom.getState().explode).toBeCloseTo(0.4);
+    fireEvent.change(slider, { target: { value: '1' } });
+    expect(useBloom.getState().explode).toBe(1);
+  });
+
+  it('pressing E on the window toggles explode 0 <-> 1 and updates the slider', () => {
+    mockWebGL2(true);
+    render(<App />);
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' })); });
+    expect(useBloom.getState().explode).toBe(1);
+    expect((screen.getByRole('slider', { name: /Explode/ }) as HTMLInputElement).value).toBe('1');
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' })); });
+    expect(useBloom.getState().explode).toBe(0);
+  });
+});
+
+describe('TKT-002 AC-6: hover tooltip', () => {
+  it('shows part label, color label and Langkah n for the hovered brick', () => {
+    const brick = buildFlower(aster).bricks.find((b) => b.id === 'hub-01')!;
+    render(<HoverTooltip hover={{ brick, x: 10, y: 20 }} />);
+    const tip = screen.getByRole('tooltip');
+    expect(tip.textContent).toContain('Hub kelopak 2×2');
+    expect(tip.textContent).toContain('Kuning');
+    expect(tip.textContent).toContain(`Langkah ${brick.step}`);
+  });
+
+  it('renders nothing without a hovered brick', () => {
+    render(<HoverTooltip hover={null} />);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+});
