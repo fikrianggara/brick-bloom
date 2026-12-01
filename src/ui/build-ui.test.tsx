@@ -121,3 +121,33 @@ describe('TKT-003 AC-7: mode buttons and the derived completion overlay', () => 
     expect(caps()).toEqual(expect.arrayContaining(['E', 'R', '?']));
   });
 });
+
+describe('TKT-006 AC-7: completion overlay offers Lihat, Bongkar and Bunga lain', () => {
+  it('has the three actions (plus Mulai rakit)', () => {
+    S().setMode('BUILD');
+    render(<CompletionOverlay />);
+    const dialog = screen.getByRole('dialog', { name: 'Bunga selesai' });
+    expect(within(dialog).getAllByRole('button').map((b) => b.textContent)).toEqual(['Lihat', 'Bongkar', 'Bunga lain', 'Mulai rakit']);
+  });
+
+  it('Bunga lain opens the gallery', () => {
+    S().setMode('BUILD');
+    useBloom.setState({ galleryOpen: false });
+    render(<CompletionOverlay />);
+    fireEvent.click(screen.getByRole('button', { name: 'Bunga lain' }));
+    expect(S().galleryOpen).toBe(true);
+  });
+
+  it('Lihat goes to VIEW; Bongkar to DISASSEMBLE removing everything as one undoable command', () => {
+    S().setMode('BUILD');
+    const { rerender } = render(<CompletionOverlay />);
+    fireEvent.click(screen.getByRole('button', { name: 'Lihat' }));
+    expect(S().mode).toBe('VIEW');
+    act(() => S().setMode('BUILD'));
+    rerender(<CompletionOverlay />);
+    fireEvent.click(screen.getByRole('button', { name: 'Bongkar' }));
+    expect(S().mode).toBe('DISASSEMBLE');
+    expect(S().placed.size).toBe(0);
+    expect(S().history).toHaveLength(1);
+  });
+});
