@@ -16,11 +16,11 @@ export const CANVAS_PROPS = {
 
 const BG = '#0E0F11';
 
-export function Stage({ onHover }: { onHover?: (h: HoverInfo | null) => void }) {
+export function Stage({ onHover, hoverId }: { onHover?: (h: HoverInfo | null) => void; hoverId?: string | null }) {
   return (
     <Canvas {...CANVAS_PROPS} aria-label="Tampilan 3D bunga">
       <color attach="background" args={[BG]} />
-      <Scene onHover={onHover} />
+      <Scene onHover={onHover} hoverId={hoverId} />
       <CameraRig />
     </Canvas>
   );

@@ -24,7 +24,7 @@ export interface Shortcut {
 
 const s = () => useBloom.getState();
 
-/** The single shortcut table (TRD §4.4); also rendered by the `?` overlay. D/G/M join in TKT-005/006. */
+/** The single shortcut table (TRD §4.4); also rendered by the `?` overlay. G/M join in TKT-006. */
 export const SHORTCUTS: readonly Shortcut[] = [
   { keys: ['1'], label: 'Mode lihat', modes: ALL, combos: [{ key: '1' }], run: () => s().setMode('VIEW') },
   { keys: ['2'], label: 'Mode rakit', modes: ALL, combos: [{ key: '2' }], run: () => s().setMode('BUILD') },
@@ -47,6 +47,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
     combos: [{ key: 'z', mod: true, shift: true }], run: () => s().redo(),
   },
   { keys: ['A'], label: 'Rakit otomatis (mulai/berhenti)', modes: ['BUILD'], hint: 'auto', combos: [{ key: 'a' }], run: () => s().setAutoplay(!s().autoplay) },
+  { keys: ['D'], label: 'Bongkar semua', modes: ['VIEW', 'DISASSEMBLE'], hint: 'bongkar semua', combos: [{ key: 'd' }], run: () => s().removeAll() },
   { keys: ['E'], label: 'Explode', modes: ALL, hint: 'explode', combos: [{ key: 'e' }], run: () => s().toggleExplode() },
   { keys: ['H'], label: 'Petunjuk slot berikutnya', modes: ['BUILD'], hint: 'petunjuk', combos: [{ key: 'h' }], run: () => s().showHint() },
   { keys: ['R'], label: 'Reset kamera', modes: ALL, hint: 'reset kamera', combos: [{ key: 'r' }], run: () => s().resetCamera() },

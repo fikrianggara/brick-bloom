@@ -75,13 +75,13 @@ describe('TKT-003 AC-9: step panel shows n / total and the active step group', (
 });
 
 describe('TKT-003 AC-7: mode buttons and the derived completion overlay', () => {
-  it('toolbar Lihat / Rakit switch mode; Bongkar still "segera"', () => {
+  it('toolbar Lihat / Rakit switch mode (Bongkar enabled since TKT-005)', () => {
     render(<Toolbar name="Aster" mode="VIEW" />);
     fireEvent.click(screen.getByRole('button', { name: /Rakit/ }));
     expect(S().mode).toBe('BUILD');
     fireEvent.click(screen.getByRole('button', { name: /Lihat/ }));
     expect(S().mode).toBe('VIEW');
-    expect((screen.getByRole('button', { name: /Bongkar/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /Bongkar/ }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('shown in BUILD when placed.size === bricks.length, not otherwise', () => {
@@ -98,10 +98,9 @@ describe('TKT-003 AC-7: mode buttons and the derived completion overlay', () => 
     expect(S().mode).not.toBe('COMPLETE' as never);
   });
 
-  it('Mulai rakit clears placed as ONE undoable command; Lihat goes to VIEW; Bongkar semua disabled', () => {
+  it('Mulai rakit clears placed as ONE undoable command; Lihat goes to VIEW', () => {
     S().setMode('BUILD');
     render(<CompletionOverlay />);
-    expect((screen.getByRole('button', { name: /Bongkar semua/ }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Mulai rakit' }));
     expect(S().placed.size).toBe(0);
     expect(S().history).toHaveLength(1);

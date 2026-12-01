@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { startDirector } from './animation/director';
 import { startAutoplay } from './interaction/autoplay';
+import { removability } from './interaction/disassemble';
 import { handleKeyDown } from './interaction/shortcuts';
 import { Stage, type HoverInfo } from './render/Stage';
 import { hasWebGL2 } from './render/webgl';
@@ -25,6 +26,9 @@ function Viewer() {
   const mode = useBloom((s) => s.mode);
   const dragging = useBloom((s) => s.drag !== null);
   const [hover, setHover] = useState<HoverInfo | null>(null);
+  useBloom((s) => s.placed); // removability below depends on it
+  const removable = hover && removability(hover.brick.id);
+  const cursor = removable === 'removable' ? 'pointer' : removable === 'blocked' ? 'not-allowed' : undefined;
 
   useEffect(() => {
     if (!useBloom.getState().blueprint) useBloom.getState().selectFlower('aster');
@@ -47,8 +51,8 @@ function Viewer() {
       <Toolbar name={blueprint?.name ?? null} mode={mode} />
       <div className="workspace">
         <StepPanel />
-        <main className="stage" onPointerLeave={() => setHover(null)}>
-          <Stage onHover={setHover} />
+        <main className="stage" style={{ cursor }} onPointerLeave={() => setHover(null)}>
+          <Stage onHover={setHover} hoverId={hover?.brick.id ?? null} />
           <ExplodeSlider />
           <CompletionOverlay />
         </main>

@@ -162,3 +162,38 @@ describe('TKT-003 AC-6: meshes follow the director while animating, explodedPos 
     await r.unmount();
   });
 });
+
+describe('TKT-005 AC-1: DISASSEMBLE hover outline and click', () => {
+  const outlined = (root: Object3D) => {
+    const out: string[] = [];
+    root.traverse((o) => { if (o.userData.outline) out.push(String(o.parent?.userData.brickId)); });
+    return out;
+  };
+
+  it('hovered removable brick gets the warn outline only in DISASSEMBLE; a supporting brick none', async () => {
+    useBloom.getState().setMode('DISASSEMBLE');
+    let r = await ReactThreeTestRenderer.create(<Scene hoverId="petal-L1-01" />);
+    expect(outlined(r.scene.instance)).toEqual(['petal-L1-01']);
+    await r.unmount();
+    r = await ReactThreeTestRenderer.create(<Scene hoverId="hub-01" />);
+    expect(outlined(r.scene.instance)).toEqual([]);
+    await r.unmount();
+    useBloom.getState().setMode('VIEW');
+    r = await ReactThreeTestRenderer.create(<Scene hoverId="petal-L1-01" />);
+    expect(outlined(r.scene.instance)).toEqual([]);
+    await r.unmount();
+  });
+
+  it('click removes a removable brick, ignores a supporting one and orbit drags', async () => {
+    useBloom.getState().setMode('DISASSEMBLE');
+    const r = await ReactThreeTestRenderer.create(<Scene />);
+    const byName = (id: string) => r.scene.find((n) => n.props.name === id);
+    await r.fireEvent(byName('hub-01'), 'onClick', { delta: 0, stopPropagation: () => {} });
+    expect(useBloom.getState().placed.has('hub-01')).toBe(true);
+    await r.fireEvent(byName('petal-L1-02'), 'onClick', { delta: 20, stopPropagation: () => {} });
+    expect(useBloom.getState().placed.has('petal-L1-02')).toBe(true);
+    await r.fireEvent(byName('petal-L1-02'), 'onClick', { delta: 0, stopPropagation: () => {} });
+    expect(useBloom.getState().placed.has('petal-L1-02')).toBe(false);
+    await r.unmount();
+  });
+});
