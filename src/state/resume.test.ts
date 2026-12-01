@@ -23,14 +23,14 @@ describe('TKT-005 AC-8: resume offer in the store (FR-02)', () => {
     S().offerResume({ placedIds: topoOrder(S().blueprint!).slice(0, 5), explode: 0 });
     S().dismissResume();
     expect(S().resumeOffer).toBeNull();
-    expect(S().placed.size).toBe(25);
+    expect(S().placed.size).toBe(36);
     expect(S().mode).toBe('VIEW');
   });
 
   it('resume() refuses a non-closed set', () => {
     S().offerResume({ placedIds: ['petal-L1-01'], explode: 0 });
     S().resume();
-    expect(S().placed.size).toBe(25);
+    expect(S().placed.size).toBe(36);
     expect(S().resumeOffer).toBeNull();
   });
 

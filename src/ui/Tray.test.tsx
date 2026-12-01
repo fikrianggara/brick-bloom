@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetDrag } from '../interaction/dragController';
 import { useBloom } from '../state/store';
-import { Tray, TIP_NOT_NEEDED } from './Tray';
+import { Tray, TIP_DONE, TIP_NOT_NEEDED } from './Tray';
 
 const S = () => useBloom.getState();
 const STEPS_1_TO_10 = ['base-01', 'stem-01', 'stem-02', 'leaf-01', 'stem-03', 'stem-04', 'stem-05', 'leaf-02', 'stem-06', 'stem-07', 'stem-08', 'hub-01'];
@@ -35,12 +35,14 @@ describe('TKT-004 AC-6: tray shows the active step parts with remaining counts a
     expect(item(/Daun 1×4/).getAttribute('aria-disabled')).toBe('false');
   });
 
-  it('parts of other steps are dimmed, disabled, ×0, with the tooltip "Belum dibutuhkan di langkah ini"', () => {
+  // TKT-006 polish a (intentional change): a part still needed later shows "nanti ×n", not ×0.
+  it('parts of later steps are dimmed, disabled, "nanti ×n", with the tooltip "Belum dibutuhkan di langkah ini"', () => {
     render(<Tray thumbnail={thumb} />);
     const petal = item(/Kelopak 1×2 Putih/);
     expect(petal.getAttribute('aria-disabled')).toBe('true');
     expect(petal.className).toContain('dim');
-    expect(petal.textContent).toContain('×0');
+    expect(petal.textContent).toContain('nanti ×12');
+    expect(petal.textContent).not.toContain('×0');
     expect(TIP_NOT_NEEDED).toBe('Belum dibutuhkan di langkah ini');
     expect(petal.getAttribute('data-tip')).toBe(TIP_NOT_NEEDED);
     expect(item(/Plate 4×4 Terakota/).getAttribute('data-tip')).toBeNull();
@@ -74,5 +76,20 @@ describe('TKT-004 AC-6: tray shows the active step parts with remaining counts a
     S().setMode('VIEW');
     render(<Tray thumbnail={thumb} />);
     expect(screen.queryByRole('region', { name: 'Tray' })).toBeNull();
+  });
+});
+
+describe('TKT-006 polish a: ×0 only means done', () => {
+  it('a part with nothing left in the flower shows ×0; one still needed later shows nanti', () => {
+    build(['base-01', 'stem-01', 'stem-02']); // step 4
+    render(<Tray thumbnail={thumb} />);
+    const plate = item(/Plate 4×4 Terakota/);
+    expect(plate.textContent).toContain('×0');
+    expect(plate.textContent).not.toContain('nanti');
+    expect(plate.querySelector('.tray-count.done')).not.toBeNull();
+    expect(plate.getAttribute('data-tip')).toBe(TIP_DONE);
+    // stem: 1 in this step, 5 more later — the active count wins
+    expect(item(/Bata bulat 1×1 Hijau tua/).textContent).toContain('×1');
+    expect(item(/Hub kelopak 2×2/).textContent).toContain('nanti ×1');
   });
 });

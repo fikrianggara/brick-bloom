@@ -65,3 +65,19 @@ describe('TKT-001 AC-9: coverage gate for src/domain', () => {
     expect(coverage.thresholds['src/domain/**']!.lines).toBeGreaterThanOrEqual(90);
   });
 });
+
+describe('TKT-006 AC-5: index.html carries the CSP meta from SYSTEM_ARCHITECTURE §7', () => {
+  const html = readFileSync(resolve(root, 'index.html'), 'utf8');
+  const doc = readFileSync(resolve(root, 'docs/SYSTEM_ARCHITECTURE.md'), 'utf8');
+  const expected = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'";
+
+  it('the documented policy is the one we expect', () => {
+    expect(doc).toContain(`\`${expected}\``);
+  });
+
+  it('meta http-equiv Content-Security-Policy with exactly that content, before any script', () => {
+    const meta = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]*)"\s*\/?>/.exec(html);
+    expect(meta?.[1]).toBe(expected);
+    expect(html.indexOf('Content-Security-Policy')).toBeLessThan(html.indexOf('<script'));
+  });
+});

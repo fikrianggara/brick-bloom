@@ -1,6 +1,8 @@
+import { buildFlower } from '../domain/generator/buildFlower';
 import { activeStep, topoOrder } from '../domain/graph';
 import { PARTS } from '../domain/parts';
-import type { Blueprint, ColorId, PartId, PlacedBrick } from '../domain/types';
+import { PRESETS } from '../domain/presets';
+import type { Blueprint, ColorId, FlowerId, PartId, PlacedBrick } from '../domain/types';
 import type { BloomState } from './store';
 
 const orderMemo = new WeakMap<Blueprint, string[]>();
@@ -98,6 +100,8 @@ export interface TrayItem {
   color: ColorId;
   /** Unplaced bricks of this (part, color) in the active step. */
   remaining: number;
+  /** Unplaced bricks of this (part, color) in later steps (tray shows "nanti", TKT-006). */
+  later: number;
   /** A drag can start (at least one candidate). */
   enabled: boolean;
 }
@@ -105,6 +109,7 @@ export interface TrayItem {
 /** Tray (FR-21): every distinct (part, color) of the flower in build order; only active-step ones are draggable. */
 export function trayItems(bp: Blueprint, placed: ReadonlySet<string>): TrayItem[] {
   const remaining = activeStepRemaining(bp, placed);
+  const step = activeStep(bp, placed);
   const seen = new Set<string>();
   const out: TrayItem[] = [];
   for (const id of order(bp)) {
@@ -115,6 +120,7 @@ export function trayItems(bp: Blueprint, placed: ReadonlySet<string>): TrayItem[
     out.push({
       partId, color,
       remaining: remaining.filter((b) => b.partId === partId && b.color === color).length,
+      later: step === null ? 0 : bp.bricks.filter((b) => b.step > step && b.partId === partId && b.color === color && !placed.has(b.id)).length,
       enabled: dragCandidates(bp, placed, partId, color).length > 0,
     });
   }
@@ -123,3 +129,21 @@ export function trayItems(bp: Blueprint, placed: ReadonlySet<string>): TrayItem[
 
 /** OrbitControls are off while dragging (AFD §6.3). */
 export const orbitEnabled = (s: Pick<BloomState, 'drag'>) => s.drag === null;
+
+const presetMemo = new Map<FlowerId, Blueprint>();
+/** Blueprint of a preset, built once (gallery cards, prewarm). */
+export function presetBlueprint(id: FlowerId): Blueprint {
+  let bp = presetMemo.get(id);
+  if (!bp) {
+    bp = buildFlower(PRESETS[id]);
+    presetMemo.set(id, bp);
+  }
+  return bp;
+}
+
+/** FR-01 status: "Belum mulai" (nothing placed / no record), "x%" or "Selesai". */
+export function progressLabel(placedCount: number, total: number): string {
+  if (placedCount <= 0) return 'Belum mulai';
+  if (placedCount >= total) return 'Selesai';
+  return `${Math.max(1, Math.min(99, Math.round((100 * placedCount) / total)))}%`;
+}

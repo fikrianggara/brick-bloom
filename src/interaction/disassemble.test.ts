@@ -38,7 +38,7 @@ describe('TKT-005 AC-1: DISASSEMBLE click removes removable bricks only', () => 
   it('clicking a supporting brick is ignored', () => {
     S().setMode('DISASSEMBLE');
     expect(clickBrick('hub-01')).toBe(false);
-    expect(S().placed.size).toBe(25);
+    expect(S().placed.size).toBe(36);
     expect(S().history).toHaveLength(0);
   });
 
@@ -46,7 +46,7 @@ describe('TKT-005 AC-1: DISASSEMBLE click removes removable bricks only', () => 
     expect(clickBrick('petal-L1-01')).toBe(false);
     S().setMode('BUILD');
     expect(clickBrick('petal-L1-01')).toBe(false);
-    expect(S().placed.size).toBe(25);
+    expect(S().placed.size).toBe(36);
   });
 
   it('blocked tooltip text', () => {
@@ -72,7 +72,7 @@ describe('TKT-005 AC-2: removeAll in reverse topoOrder as one Command', () => {
     expect(S().history).toHaveLength(1);
     expect(S().history[0]).toEqual({ type: 'remove', ids: [...topoOrder(S().blueprint!)].reverse() });
     S().undo();
-    expect(S().placed.size).toBe(25);
+    expect(S().placed.size).toBe(36);
   });
 
   it('after a partial disassembly, removeAll lists only still-placed ids in reverse topoOrder', () => {
@@ -89,7 +89,7 @@ describe('TKT-005 AC-2: removeAll in reverse topoOrder as one Command', () => {
     S().selectFlower('aster');
     S().setMode('BUILD');
     expect(key('d')).toBe(false);
-    expect(S().placed.size).toBe(25);
+    expect(S().placed.size).toBe(36);
   });
 
   it('D row is in the shortcut table (shown by the ? overlay)', () => {
@@ -113,6 +113,6 @@ describe('TKT-005 AC-3: activeStep recomputed after partial disassembly (FR-20/F
     S().placeNext();
     expect(S().placed.has('petal-L1-03')).toBe(true);
     S().placeNext();
-    expect(S().placed.size).toBe(25);
+    expect(S().placed.size).toBe(36);
   });
 });

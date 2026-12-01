@@ -7,16 +7,16 @@ beforeEach(() => {
 });
 
 describe('TKT-002 AC-3: store selectFlower', () => {
-  it('builds + validates Aster and marks all 25 bricks placed in VIEW', () => {
+  it('builds + validates Aster and marks all 36 bricks placed in VIEW', () => {
     const s = useBloom.getState();
     expect(s.flowerId).toBe('aster');
-    expect(s.blueprint?.bricks).toHaveLength(25);
-    expect(s.placed.size).toBe(25);
+    expect(s.blueprint?.bricks).toHaveLength(36);
+    expect(s.placed.size).toBe(36);
     expect(s.mode).toBe('VIEW');
   });
 
   it('throws for a flower without a preset', () => {
-    expect(() => useBloom.getState().selectFlower('mawar')).toThrow();
+    expect(() => useBloom.getState().selectFlower('lily' as never)).toThrow();
   });
 });
 

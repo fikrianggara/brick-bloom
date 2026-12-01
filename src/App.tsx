@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { startDirector } from './animation/director';
+import { startClickSound } from './audio/click';
 import { startAutoplay } from './interaction/autoplay';
 import { removability } from './interaction/disassemble';
 import { handleKeyDown } from './interaction/shortcuts';
@@ -9,10 +10,12 @@ import { hasWebGL2 } from './render/webgl';
 import { useBloom } from './state/store';
 import { CompletionOverlay } from './ui/CompletionOverlay';
 import { ExplodeSlider } from './ui/ExplodeSlider';
+import { Gallery } from './ui/Gallery';
 import { HelpOverlay } from './ui/HelpOverlay';
 import { HintBar } from './ui/HintBar';
 import { HoverTooltip } from './ui/HoverTooltip';
 import { ResumeDialog } from './ui/ResumeDialog';
+import { SettingsPopover } from './ui/SettingsPopover';
 import { StepPanel } from './ui/StepPanel';
 import { Toast } from './ui/Toast';
 import { Toolbar } from './ui/Toolbar';
@@ -33,17 +36,14 @@ function Viewer() {
   const removable = hover && removability(hover.brick.id);
   const cursor = removable === 'removable' ? 'pointer' : removable === 'blocked' ? 'not-allowed' : undefined;
 
-  // Persistence first, so the initial selection already gets its saved-progress offer (FR-02).
+  // Settings at start; saved progress is offered when a flower is picked in the gallery (FR-02).
   useEffect(() => startPersistence(), []);
-
-  useEffect(() => {
-    if (!useBloom.getState().blueprint) useBloom.getState().selectFlower('aster');
-  }, []);
 
   useEffect(() => {
     const stopDirector = startDirector();
     const stopAutoplay = startAutoplay();
-    return () => { stopAutoplay(); stopDirector(); };
+    const stopSound = startClickSound();
+    return () => { stopSound(); stopAutoplay(); stopDirector(); };
   }, []);
 
   useEffect(() => {
@@ -66,6 +66,8 @@ function Viewer() {
       <Tray />
       <HintBar />
       <HoverTooltip hover={dragging ? null : hover} />
+      <Gallery />
+      <SettingsPopover />
       <HelpOverlay />
       <ResumeDialog />
       <Toast />

@@ -44,15 +44,16 @@ describe('TKT-005 AC-1: DISASSEMBLE UI', () => {
 });
 
 describe('TKT-005 AC-2: Bongkar semua', () => {
-  it('completion overlay "Bongkar semua" goes to DISASSEMBLE and removes all as one command', () => {
+  // TKT-006 AC-7: the overlay button is labelled "Bongkar" now (same behavior).
+  it('completion overlay "Bongkar" goes to DISASSEMBLE and removes all as one command', () => {
     S().setMode('BUILD');
     render(<CompletionOverlay />);
-    fireEvent.click(screen.getByRole('button', { name: 'Bongkar semua' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bongkar' }));
     expect(S().mode).toBe('DISASSEMBLE');
     expect(S().placed.size).toBe(0);
     expect(S().history).toHaveLength(1);
     act(() => S().undo());
-    expect(S().placed.size).toBe(25);
+    expect(S().placed.size).toBe(36);
   });
 
   it('? overlay lists the D row', () => {

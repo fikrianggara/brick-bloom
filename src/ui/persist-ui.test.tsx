@@ -37,7 +37,7 @@ describe('TKT-005 AC-8: Lanjutkan / Mulai ulang dialog (FR-02)', () => {
     render(<ResumeDialog />);
     const ids = offer();
     const dialog = screen.getByRole('dialog', { name: 'Lanjutkan progres' });
-    expect(dialog.textContent).toContain('5 / 25');
+    expect(dialog.textContent).toContain('5 / 36');
     fireEvent.click(screen.getByRole('button', { name: 'Lanjutkan' }));
     expect([...S().placed]).toEqual(ids);
     expect(S().mode).toBe('BUILD');
@@ -50,7 +50,7 @@ describe('TKT-005 AC-8: Lanjutkan / Mulai ulang dialog (FR-02)', () => {
     offer();
     fireEvent.click(screen.getByRole('button', { name: 'Mulai ulang' }));
     expect(localStorage.getItem(KEY)).toBeNull();
-    expect(S().placed.size).toBe(25);
+    expect(S().placed.size).toBe(36);
     expect(S().mode).toBe('VIEW');
     expect(screen.queryByRole('dialog')).toBeNull();
   });

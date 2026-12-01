@@ -26,11 +26,11 @@ beforeEach(() => {
 });
 
 describe('TKT-002 AC-3: one mesh per placed brick', () => {
-  it('full Aster renders 25 brick meshes with shared geometry/material', async () => {
+  it('full Aster renders 36 brick meshes with shared geometry/material', async () => {
     const r = await ReactThreeTestRenderer.create(<Scene />);
     const meshes = brickMeshes(r.scene.instance);
-    expect(meshes).toHaveLength(25);
-    expect(new Set(meshes.map((m) => m.userData.brickId)).size).toBe(25);
+    expect(meshes).toHaveLength(36);
+    expect(new Set(meshes.map((m) => m.userData.brickId)).size).toBe(36);
     const petals = meshes.filter((m) => String(m.userData.brickId).startsWith('petal-'));
     expect(new Set(petals.map((m) => m.geometry)).size).toBe(1);
     expect(new Set(petals.map((m) => m.material)).size).toBe(1);

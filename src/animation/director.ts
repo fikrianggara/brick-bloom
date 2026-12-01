@@ -112,6 +112,8 @@ export function createDirector({
   const unsubscribe = useBloom.subscribe((s) => {
     const before = prev;
     prev = s;
+    // FR-03: G finishes running animations before the gallery shows.
+    if (s.galleryOpen && !before.galleryOpen) finishActive();
     if (s.placed === before.placed) return;
     const bp = s.blueprint;
     // New flower, or saved progress restored (FR-02): not a user edit, no animation.

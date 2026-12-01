@@ -12,7 +12,7 @@ const key = (k: string, init: KeyboardEventInit = {}, target?: EventTarget) => {
 beforeEach(() => {
   resetShortcuts();
   useBloom.getState().selectFlower('aster');
-  useBloom.setState({ helpOpen: false, hintId: null });
+  useBloom.setState({ helpOpen: false, hintId: null, settingsOpen: false, resumeOffer: null, galleryOpen: false });
 });
 
 describe('TKT-002 AC-4: E toggles explode 0 <-> 1', () => {
@@ -54,13 +54,12 @@ const S = () => useBloom.getState();
 describe('TKT-003 AC-4: shortcut table per TRD §4.4', () => {
   afterEach(() => { vi.useRealTimers(); });
 
-  it('one table with key caps, Indonesian labels and modes; G/M are not wired yet (D joined in TKT-005)', () => {
+  // TKT-006 (intentional change): G and M are wired now, completing the TRD §4.4 table.
+  it('one table with key caps, Indonesian labels and modes (D joined in TKT-005, G/M in TKT-006)', () => {
     const keys = SHORTCUTS.flatMap((s) => s.keys);
-    for (const k of ['1', '2', '3', 'Space', '→', 'Shift+Space', 'Backspace', '←', 'Ctrl/Cmd+Z', 'Ctrl/Cmd+Shift+Z', 'A', 'E', 'H', 'R', 'Esc', '?', 'D']) {
+    for (const k of ['1', '2', '3', 'Space', '→', 'Shift+Space', 'Backspace', '←', 'Ctrl/Cmd+Z', 'Ctrl/Cmd+Shift+Z', 'A', 'E', 'H', 'R', 'Esc', '?', 'D', 'G', 'M']) {
       expect(keys).toContain(k);
     }
-    expect(keys).not.toContain('G');
-    expect(keys).not.toContain('M');
     const byKey = (k: string) => SHORTCUTS.find((s) => s.keys.includes(k))!;
     expect(byKey('Space').modes).toEqual(['BUILD']);
     expect(byKey('Backspace').modes).toEqual(['BUILD', 'DISASSEMBLE']);
@@ -211,5 +210,82 @@ describe('TKT-004 AC-5: Esc cancels a drag', () => {
     expect(useBloom.getState().drag).toBeNull();
     expect(useBloom.getState().placed.size).toBe(0);
     expect(SHORTCUTS.find((s) => s.keys[0] === 'Esc')!.label).toMatch(/^Batalkan drag/);
+  });
+});
+
+describe('TKT-006 polish b: shortcuts are blocked while a dialog is open', () => {
+  it('resume dialog open: E/Space/1 do nothing, Esc still runs', () => {
+    useBloom.setState({ mode: 'BUILD', placed: new Set(), resumeOffer: { placedIds: ['base-01'], explode: 0 }, autoplay: true });
+    expect(handleKeyDown(key('e'))).toBe(false);
+    expect(handleKeyDown(key(' '))).toBe(false);
+    expect(handleKeyDown(key('1'))).toBe(false);
+    expect(useBloom.getState().explode).toBe(0);
+    expect(useBloom.getState().placed.size).toBe(0);
+    expect(useBloom.getState().mode).toBe('BUILD');
+    expect(handleKeyDown(key('Escape'))).toBe(true);
+    expect(useBloom.getState().autoplay).toBe(false);
+    expect(useBloom.getState().resumeOffer).not.toBeNull(); // the user must choose
+    useBloom.setState({ resumeOffer: null });
+  });
+
+  it('help overlay open: only Esc and ? (which close it) work', () => {
+    useBloom.setState({ helpOpen: true });
+    expect(handleKeyDown(key('e'))).toBe(false);
+    expect(handleKeyDown(key('g'))).toBe(false);
+    expect(handleKeyDown(key('2'))).toBe(false);
+    expect(useBloom.getState().mode).toBe('VIEW');
+    expect(handleKeyDown(key('?', { shiftKey: true }))).toBe(true);
+    expect(useBloom.getState().helpOpen).toBe(false);
+    useBloom.setState({ helpOpen: true });
+    handleKeyDown(key('Escape'));
+    expect(useBloom.getState().helpOpen).toBe(false);
+  });
+
+  it('settings popover open: only Esc (closes it)', () => {
+    useBloom.setState({ settingsOpen: true });
+    expect(handleKeyDown(key('m'))).toBe(false);
+    expect(useBloom.getState().settings.muted).toBe(false);
+    handleKeyDown(key('Escape'));
+    expect(useBloom.getState().settingsOpen).toBe(false);
+  });
+});
+
+describe('TKT-006 AC-2: G opens the gallery from any mode', () => {
+  it.each(['VIEW', 'BUILD', 'DISASSEMBLE'] as const)('from %s; autoplay and drag stop; G or Esc returns to the flower', (mode) => {
+    useBloom.setState({ mode, autoplay: mode === 'BUILD', placed: new Set() });
+    expect(handleKeyDown(key('g'))).toBe(true);
+    expect(useBloom.getState().galleryOpen).toBe(true);
+    expect(useBloom.getState().autoplay).toBe(false);
+    expect(handleKeyDown(key('e'))).toBe(false); // flower shortcuts are off in the gallery
+    expect(handleKeyDown(key('g'))).toBe(true);
+    expect(useBloom.getState().galleryOpen).toBe(false);
+    expect(useBloom.getState().mode).toBe(mode);
+    handleKeyDown(key('g'));
+    handleKeyDown(key('Escape'));
+    expect(useBloom.getState().galleryOpen).toBe(false);
+  });
+
+  it('without a flower the gallery cannot be closed', () => {
+    useBloom.setState({ blueprint: null, flowerId: null, galleryOpen: true });
+    handleKeyDown(key('g'));
+    handleKeyDown(key('Escape'));
+    expect(useBloom.getState().galleryOpen).toBe(true);
+  });
+
+  it('G and M rows are in the table (shown by the ? overlay)', () => {
+    expect(SHORTCUTS.find((r) => r.keys[0] === 'G')).toMatchObject({ label: 'Galeri', modes: ['VIEW', 'BUILD', 'DISASSEMBLE'] });
+    expect(SHORTCUTS.find((r) => r.keys[0] === 'M')).toMatchObject({ label: 'Suara (bisu/aktif)', modes: ['VIEW', 'BUILD', 'DISASSEMBLE'] });
+  });
+});
+
+describe('TKT-006 AC-4: M toggles mute (also from the gallery)', () => {
+  it('M flips settings.muted', () => {
+    useBloom.setState({ settings: { muted: false, reducedMotion: null } });
+    expect(handleKeyDown(key('m'))).toBe(true);
+    expect(useBloom.getState().settings.muted).toBe(true);
+    useBloom.setState({ galleryOpen: true });
+    handleKeyDown(key('M', { shiftKey: true }));
+    expect(useBloom.getState().settings.muted).toBe(false);
+    useBloom.setState({ galleryOpen: false });
   });
 });

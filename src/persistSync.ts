@@ -66,6 +66,7 @@ export function startPersistence(): () => void {
       if (s.blueprint) offerSaved(s.blueprint);
       return;
     }
+    if (s.galleryOpen && !prev.galleryOpen) flush(); // gallery cards read storage (FR-01)
     if (s.resumeOffer) return; // saved progress stays untouched until the user chooses
     if (s.placed !== prev.placed || s.explode !== prev.explode) schedule();
   });

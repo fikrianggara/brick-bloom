@@ -106,15 +106,15 @@ describe('TKT-005 AC-5: load on flower selection', () => {
     S().selectFlower('aster');
     expect(localStorage.getItem(KEY)).toBeNull();
     expect(S().resumeOffer).toBeNull();
-    expect(S().placed.size).toBe(25);
+    expect(S().placed.size).toBe(36);
   });
 
-  it.each([['empty', 0], ['complete', 25]])('%s progress ⇒ no offer', (_, n) => {
+  it.each([['empty', 0], ['complete', 36]])('%s progress ⇒ no offer', (_, n) => {
     seed(first(n));
     stop = startPersistence();
     S().selectFlower('aster');
     expect(S().resumeOffer).toBeNull();
-    expect(S().placed.size).toBe(25);
+    expect(S().placed.size).toBe(36);
   });
 
   it('flower already selected before start ⇒ offered at start', () => {
@@ -171,5 +171,27 @@ describe('TKT-005 AC-7: settings persisted under brickbloom:v1:settings', () => 
     stop = startPersistence();
     expect(S().settings).toEqual({ muted: false, reducedMotion: null });
     expect(localStorage.getItem(SETTINGS_KEY)).toBeNull();
+  });
+});
+
+describe('TKT-006 AC-2: opening the gallery writes pending progress first (fresh card status)', () => {
+  it('G flushes the debounced write immediately', () => {
+    stop = startPersistence();
+    S().selectFlower('aster');
+    S().setMode('BUILD');
+    S().removeAll();
+    expect(saved()).toBeNull(); // still debounced
+    S().openGallery();
+    expect(saved()?.placedIds).toEqual([]);
+  });
+});
+
+describe('TKT-006 AC-4: mute is persisted in settings', () => {
+  it('toggleMute() writes settings.muted', () => {
+    stop = startPersistence();
+    S().toggleMute();
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY)!)).toEqual({ muted: true, reducedMotion: null });
+    S().toggleMute();
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY)!).muted).toBe(false);
   });
 });

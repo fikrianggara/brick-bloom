@@ -34,8 +34,8 @@ describe('TKT-003 AC-5: autoplay', () => {
     expect(S().placed.size).toBe(1);
     vi.advanceTimersByTime(AUTOPLAY_MS);
     expect(S().placed.size).toBe(2);
-    vi.advanceTimersByTime(AUTOPLAY_MS * 30);
-    expect(S().placed.size).toBe(25);
+    vi.advanceTimersByTime(AUTOPLAY_MS * 40);
+    expect(S().placed.size).toBe(36);
     expect(S().autoplay).toBe(false);
     expect(S().history.map((c) => c.ids[0])).toEqual(topoOrder(S().blueprint!));
   });

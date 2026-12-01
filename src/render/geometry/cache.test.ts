@@ -76,3 +76,25 @@ describe('TKT-002 AC-1: geometry cache per PartId', () => {
     expect(tipHalfWidth).toBeGreaterThan(0.2 * widest);
   });
 });
+
+describe('TKT-006 AC-1: petal-cup-2x2 is cupped (tulip reads as a cup)', () => {
+  it('edges curl toward +y (the inner side once tilted) while staying within size.y', () => {
+    const pos = getGeometry('petal-cup-2x2').getAttribute('position');
+    const { size } = PARTS['petal-cup-2x2'];
+    let edgeMinY = Infinity;
+    let midMinY = Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      const x = Math.abs(pos.getX(i));
+      const z = pos.getZ(i);
+      if (z < 0.5 * size.z || z > 0.7 * size.z) continue;
+      if (x < 0.05) midMinY = Math.min(midMinY, pos.getY(i));
+      if (x > 0.6) edgeMinY = Math.min(edgeMinY, pos.getY(i));
+    }
+    expect(edgeMinY - midMinY).toBeGreaterThan(0.2);
+    expect(box('petal-cup-2x2').max.y).toBeLessThanOrEqual(size.y + 1e-6);
+  });
+
+  it('flat petals stay flat', () => {
+    expect(box('petal-1x2').max.y).toBeLessThan(0.2);
+  });
+});

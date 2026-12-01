@@ -62,10 +62,10 @@ describe('TKT-003 AC-2: placeNext and completeStep', () => {
     expect(nextTarget(bp(), S().placed)).toBe('stem-04');
   });
 
-  it('placeNext until complete places all 25, then becomes a no-op', () => {
-    for (let i = 0; i < 30; i++) S().placeNext();
-    expect(S().placed.size).toBe(25);
-    expect(S().history).toHaveLength(25);
+  it('placeNext until complete places all 36, then becomes a no-op', () => {
+    for (let i = 0; i < 40; i++) S().placeNext();
+    expect(S().placed.size).toBe(36);
+    expect(S().history).toHaveLength(36);
     expect(nextTarget(bp(), S().placed)).toBeNull();
   });
 
@@ -153,7 +153,7 @@ describe('TKT-003 AC-3: undo/redo, cap 200, redo cleared', () => {
     expect(S().placed.size).toBe(0);
     expect(S().history).toHaveLength(1);
     S().undo();
-    expect(S().placed.size).toBe(25);
+    expect(S().placed.size).toBe(36);
   });
 
   it('selectFlower resets history, future and autoplay', () => {

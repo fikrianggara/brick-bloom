@@ -9,7 +9,9 @@ export type { HoverInfo };
 /** Canvas config: render on demand only (SYSTEM_ARCHITECTURE §5, AC-8). */
 export const CANVAS_PROPS = {
   frameloop: 'demand',
-  shadows: true,
+  // 'percentage' = PCFShadowMap. three r187 dropped PCFSoft and only downgrades at the first shadow
+  // render, so `true` made the prewarm compile BASIC-shadow programs that never matched (TKT-006 polish c).
+  shadows: 'percentage',
   dpr: [1, 2],
   camera: { fov: CAMERA_FOV, near: 0.1, far: 500 },
 } satisfies Omit<CanvasProps, 'children'>;

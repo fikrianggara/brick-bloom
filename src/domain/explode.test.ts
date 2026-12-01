@@ -84,3 +84,17 @@ describe('TKT-002 AC-4: explode=1 keeps the head together', () => {
     expect(h.z).toBeCloseTo(hub.pos.z);
   });
 });
+
+describe('TKT-006 polish e: explodedBounds at an explode factor', () => {
+  const bp = buildFlower(aster);
+  it('f = 0 is the assembled bounds, f = 1 the default, and bounds grow with f', () => {
+    const b0 = explodedBounds(bp.bricks, 0);
+    for (const k of ['x', 'y', 'z'] as const) {
+      expect(b0.min[k]).toBeCloseTo(bp.bounds.min[k]);
+      expect(b0.max[k]).toBeCloseTo(bp.bounds.max[k]);
+    }
+    expect(explodedBounds(bp.bricks, 1)).toEqual(explodedBounds(bp.bricks));
+    expect(explodedBounds(bp.bricks, 0.5).max.y).toBeGreaterThan(b0.max.y);
+    expect(explodedBounds(bp.bricks, 0.5).max.y).toBeLessThan(explodedBounds(bp.bricks).max.y);
+  });
+});

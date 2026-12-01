@@ -57,12 +57,12 @@ export function explodedPos(b: PlacedBrick, f: number, bricks?: readonly PlacedB
   return add(b.pos, scale(offset, f));
 }
 
-/** World AABB of all bricks at f = 1. */
-export function explodedBounds(bricks: readonly PlacedBrick[]): { min: Vec3; max: Vec3 } {
+/** World AABB of all bricks at explode factor f (default 1 = fully exploded). */
+export function explodedBounds(bricks: readonly PlacedBrick[], f = 1): { min: Vec3; max: Vec3 } {
   const min = { x: Infinity, y: Infinity, z: Infinity };
   const max = { x: -Infinity, y: -Infinity, z: -Infinity };
   for (const b of bricks) {
-    const e = brickExtent({ ...b, pos: explodedPos(b, 1, bricks) });
+    const e = brickExtent({ ...b, pos: explodedPos(b, f, bricks) });
     for (const k of ['x', 'y', 'z'] as const) {
       min[k] = Math.min(min[k], e.min[k]);
       max[k] = Math.max(max[k], e.max[k]);

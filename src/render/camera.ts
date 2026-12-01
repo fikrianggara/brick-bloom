@@ -33,22 +33,23 @@ export function viewBounds(bp: Blueprint): Bounds {
 }
 
 /**
- * Camera home for the current viewport (AC-5): looks at the center of
- * viewBounds along the blueprint's `cameraHome` direction, at the closest
- * distance where all 8 corners of viewBounds fit (so explode stays in frame).
+ * Camera home for the current viewport (AC-5; TKT-006 polish e): looks at the
+ * center of the bounds at explode factor `explode` along `dir` (default: the
+ * blueprint's `cameraHome` direction), at the closest distance where all 8
+ * corners fit. explode 0 frames the assembled flower tightly.
  */
-export function computeCameraHome(bp: Blueprint, aspect: number, fov = CAMERA_FOV): View {
-  const vb = viewBounds(bp);
+export function computeCameraHome(bp: Blueprint, aspect: number, explode = 0, fov = CAMERA_FOV, dir?: Vec3): View {
+  const vb = explodedBounds(bp.bricks, explode);
   const target = v3(vb.min).add(v3(vb.max)).multiplyScalar(0.5);
-  const dir = v3(bp.cameraHome.position).sub(v3(bp.cameraHome.target)).normalize();
+  const d = dir ? v3(dir).normalize() : v3(bp.cameraHome.position).sub(v3(bp.cameraHome.target)).normalize();
   const cam = new PerspectiveCamera(fov, aspect, 0.1, 1e4);
   let dist = radius(vb);
-  for (let i = 0; i < 200; i++) {
-    applyView(cam, { position: target.clone().addScaledVector(dir, dist), target });
+  for (let i = 0; i < 400; i++) {
+    applyView(cam, { position: target.clone().addScaledVector(d, dist), target });
     if (fits(cam, vb)) break;
-    dist *= 1.02;
+    dist *= 1.01;
   }
-  const p = target.clone().addScaledVector(dir, dist);
+  const p = target.clone().addScaledVector(d, dist);
   return { position: { x: p.x, y: p.y, z: p.z }, target: { x: target.x, y: target.y, z: target.z } };
 }
 
@@ -59,8 +60,7 @@ export function applyView(cam: Camera, view: { position: Vec3; target: Vec3 }): 
   cam.updateMatrixWorld();
 }
 
-/** Zoom limits for OrbitControls, derived from the bounds radius (AC-8). */
-export function orbitLimits(bounds: Blueprint['bounds']): { minDistance: number; maxDistance: number } {
-  const r = radius(bounds);
-  return { minDistance: r, maxDistance: 4 * r };
+/** Zoom limits for OrbitControls (AC-8): closest = assembled radius, farthest = 4 × exploded view radius. */
+export function orbitLimits(bp: Blueprint): { minDistance: number; maxDistance: number } {
+  return { minDistance: radius(bp.bounds), maxDistance: 4 * radius(viewBounds(bp)) };
 }
