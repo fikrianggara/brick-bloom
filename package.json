@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "e2e": "playwright test --project=chromium"
   },
   "dependencies": {
     "@react-three/drei": "10.7.9",
@@ -24,6 +26,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.1",
     "@react-three/test-renderer": "9.1.1",
     "@testing-library/react": "16.3.3",
     "@types/node": "26.6.11",
