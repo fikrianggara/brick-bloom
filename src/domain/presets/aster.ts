@@ -13,6 +13,6 @@ export const aster: FlowerParams = {
   head: {
     hub: { color: 'yellow' },
     layers: [{ count: 12, part: 'petal-1x2', color: 'white', radius: 1.0, tilt: 10, phase: 0, yOffset: 0 }],
-    center: { part: 'round-plate-2x2', color: 'yellow', rings: 1 },
+    center: { part: 'round-plate-1x1', color: 'yellow', rings: 2 },
   },
 };

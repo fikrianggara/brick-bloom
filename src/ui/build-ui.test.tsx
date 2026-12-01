@@ -54,7 +54,7 @@ describe('TKT-003 AC-9: step panel shows n / total and the active step group', (
     [0, 'Langkah 1 / 12', 'Dasar', '1 brick tersisa'],
     [4, 'Langkah 4 / 12', 'Daun + Batang', '1 brick tersisa'],
     [12, 'Langkah 11 / 12', 'Kelopak lapis 1', '12 brick tersisa'],
-    [24, 'Langkah 12 / 12', 'Tengah', '1 brick tersisa'],
+    [24, 'Langkah 12 / 12', 'Tengah', '12 brick tersisa'],
   ])('after %i bricks: %s · %s · %s', (n, step, group, remaining) => {
     partialBuild(n);
     render(<StepPanel />);
@@ -93,7 +93,7 @@ describe('TKT-003 AC-7: mode buttons and the derived completion overlay', () => 
     expect(screen.queryByRole('dialog')).toBeNull();
     act(() => { S().undo(); S().setMode('VIEW'); });
     rerender(<CompletionOverlay />);
-    expect(S().placed.size).toBe(25);
+    expect(S().placed.size).toBe(36);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(S().mode).not.toBe('COMPLETE' as never);
   });
@@ -105,7 +105,7 @@ describe('TKT-003 AC-7: mode buttons and the derived completion overlay', () => 
     expect(S().placed.size).toBe(0);
     expect(S().history).toHaveLength(1);
     act(() => { S().undo(); });
-    expect(S().placed.size).toBe(25);
+    expect(S().placed.size).toBe(36);
     fireEvent.click(screen.getByRole('button', { name: 'Lihat' }));
     expect(S().mode).toBe('VIEW');
   });

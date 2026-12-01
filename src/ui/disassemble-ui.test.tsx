@@ -52,7 +52,7 @@ describe('TKT-005 AC-2: Bongkar semua', () => {
     expect(S().placed.size).toBe(0);
     expect(S().history).toHaveLength(1);
     act(() => S().undo());
-    expect(S().placed.size).toBe(25);
+    expect(S().placed.size).toBe(36);
   });
 
   it('? overlay lists the D row', () => {

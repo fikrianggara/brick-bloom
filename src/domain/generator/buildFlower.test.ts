@@ -13,6 +13,8 @@ import type { FlowerParams } from './params';
 const ID_PATTERN = /^(base|stem|leaf|hub|petal-L\d+|center)-\d{2}$/;
 const isInt = (v: number) => Math.abs(v - Math.round(v)) < EPS;
 
+// TKT-006 polish d (intentional change): the Aster center is a 12-plate round-plate-1x1 disc
+// (rings 2) that covers the petal bases, so the petals visibly attach to the hub.
 describe('TKT-001 AC-4: Aster preset params match TRD §3.1', () => {
   it('is registered and matches the table row exactly', () => {
     expect(PRESETS.aster).toBe(aster);
@@ -28,7 +30,7 @@ describe('TKT-001 AC-4: Aster preset params match TRD §3.1', () => {
       head: {
         hub: { color: 'yellow' },
         layers: [{ count: 12, part: 'petal-1x2', color: 'white', radius: 1.0, tilt: 10, phase: 0, yOffset: 0 }],
-        center: { part: 'round-plate-2x2', color: 'yellow', rings: 1 },
+        center: { part: 'round-plate-1x1', color: 'yellow', rings: 2 },
       },
     });
   });
@@ -45,10 +47,10 @@ describe('TKT-001 AC-4: buildFlower(aster) deterministic', () => {
     expect(a.fingerprint).toMatch(/^[0-9a-f]{8}$/);
   });
 
-  it('produces 25 bricks with DBD §3.3 ids, unique', () => {
-    expect(a.bricks).toHaveLength(25);
+  it('produces 36 bricks with DBD §3.3 ids, unique', () => {
+    expect(a.bricks).toHaveLength(36);
     for (const brick of a.bricks) expect(brick.id).toMatch(ID_PATTERN);
-    expect(new Set(a.bricks.map((x) => x.id)).size).toBe(25);
+    expect(new Set(a.bricks.map((x) => x.id)).size).toBe(36);
   });
 
   it('bricks are sorted by (step, id)', () => {
@@ -125,7 +127,7 @@ describe('TKT-001 AC-7: Aster structural bricks satisfy the TRD §2 grid invaria
   const structural = bp.bricks.filter((x) => PARTS[x.partId].kind === 'structural');
 
   it('covers base, stem, hub and center', () => {
-    expect(structural).toHaveLength(11);
+    expect(structural).toHaveLength(22);
   });
 
   it.each(structural.map((x) => [x.id, x] as const))('%s is stud/plate aligned with Y-only 90° rotation', (_id, x) => {
@@ -189,16 +191,16 @@ describe('TKT-001 AC-4: generator handles other param shapes', () => {
   });
 
   // TKT-006: the hex "1 + 6k" ring layout put 1x1 plates off the stud grid (V06). Rings are now
-  // the integer stud centers within rings + 0.25 studs of the head axis: 1 → 4, 2 → 16, 3 → 32.
+  // the integer stud centers within `rings` studs of the head axis: 1 → 4, 2 → 12 (4x4 minus corners), 3 → 32.
   it('TKT-006 AC-1: round-plate-1x1 center rings snap to integer stud centers and pass V06/V07', () => {
-    for (const [rings, n] of [[1, 4], [2, 16], [3, 32]] as const) {
+    for (const [rings, n] of [[1, 4], [2, 12], [3, 32]] as const) {
       const bp = buildFlower({ ...aster, leaves: [], head: { ...aster.head, center: { part: 'round-plate-1x1', color: 'brown', rings } } });
       const centers = bp.bricks.filter((x) => x.group === 'center');
       expect(centers).toHaveLength(n);
       for (const c of centers) {
         expect(isInt(c.pos.x)).toBe(true);
         expect(isInt(c.pos.z)).toBe(true);
-        expect(Math.hypot(c.pos.x - 0.5, c.pos.z - 0.5)).toBeLessThanOrEqual(rings + 0.25);
+        expect(Math.hypot(c.pos.x - 0.5, c.pos.z - 0.5)).toBeLessThanOrEqual(rings);
       }
       expect(validateBlueprint(bp).filter((i) => i.code === 'V06' || i.code === 'V07')).toEqual([]);
     }

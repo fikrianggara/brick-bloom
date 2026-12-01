@@ -60,16 +60,13 @@ export function buildHead(p: FlowerParams, hubY: number): HeadDraft {
   return { hub, layers, center: buildCenter(p, hubTop) };
 }
 
-/** A 1x1 center disc reaches this far (studs) beyond `rings` from the head axis. */
-export const CENTER_DISC_SLACK = 0.25;
-
 /**
- * Stud centers (integer x/z, TRD §2 grid) within `rings + CENTER_DISC_SLACK` of the head
- * axis, nearest first, then by angle. rings 1 → 4 (the hub's own studs), 2 → 16, 3 → 32.
+ * Stud centers (integer x/z, TRD §2 grid) within `rings` studs of the head axis, nearest
+ * first, then by angle. rings 1 → 4 (the hub's own studs), 2 → 12 (4x4 minus corners), 3 → 32.
  * Replaces the hexagonal "1 + 6k" layout, whose plates were off the stud grid (V06).
  */
 export function centerDisc(rings: number): Array<{ x: number; z: number }> {
-  const reach = rings + CENTER_DISC_SLACK;
+  const reach = rings;
   const out: Array<{ x: number; z: number; d: number; a: number }> = [];
   for (let x = Math.floor(HEAD_AXIS.x - reach); x <= Math.ceil(HEAD_AXIS.x + reach); x++) {
     for (let z = Math.floor(HEAD_AXIS.z - reach); z <= Math.ceil(HEAD_AXIS.z + reach); z++) {

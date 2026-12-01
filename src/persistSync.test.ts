@@ -106,15 +106,15 @@ describe('TKT-005 AC-5: load on flower selection', () => {
     S().selectFlower('aster');
     expect(localStorage.getItem(KEY)).toBeNull();
     expect(S().resumeOffer).toBeNull();
-    expect(S().placed.size).toBe(25);
+    expect(S().placed.size).toBe(36);
   });
 
-  it.each([['empty', 0], ['complete', 25]])('%s progress ⇒ no offer', (_, n) => {
+  it.each([['empty', 0], ['complete', 36]])('%s progress ⇒ no offer', (_, n) => {
     seed(first(n));
     stop = startPersistence();
     S().selectFlower('aster');
     expect(S().resumeOffer).toBeNull();
-    expect(S().placed.size).toBe(25);
+    expect(S().placed.size).toBe(36);
   });
 
   it('flower already selected before start ⇒ offered at start', () => {
