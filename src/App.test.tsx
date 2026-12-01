@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { buildFlower } from './domain/generator/buildFlower';
+import { topoOrder } from './domain/graph';
 import { aster } from './domain/presets/aster';
 import { useBloom } from './state/store';
 import { HoverTooltip } from './ui/HoverTooltip';
@@ -24,11 +25,12 @@ function mockWebGL2(available: boolean) {
 
 beforeEach(() => {
   canvasProps.last = null;
-  useBloom.setState({ flowerId: null, blueprint: null, placed: new Set(), explode: 0 });
+  useBloom.setState({ flowerId: null, blueprint: null, placed: new Set(), explode: 0, mode: 'VIEW', resumeOffer: null, toast: null });
 });
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  localStorage.clear(); // DBD §6: jsdom storage only
 });
 
 describe('TKT-002 AC-7: WebGL2 fallback', () => {
@@ -115,5 +117,36 @@ describe('TKT-003 AC-8: ? opens the shortcut overlay inside the app', () => {
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: '2' })); });
     expect(screen.getByRole('complementary', { name: 'Langkah' })).toBeTruthy();
     expect(screen.getByRole('dialog', { name: 'Bunga selesai' })).toBeTruthy();
+  });
+});
+
+describe('TKT-005 AC-8: saved progress at app start asks Lanjutkan / Mulai ulang', () => {
+  const bp = buildFlower(aster);
+  const seed = (over: Record<string, unknown> = {}) => localStorage.setItem('brickbloom:v1:progress:aster', JSON.stringify({
+    flowerId: 'aster', fingerprint: bp.fingerprint, placedIds: topoOrder(bp).slice(0, 5), explode: 0,
+    updatedAt: '2026-12-01T07:00:00.000Z', ...over,
+  }));
+
+  it('dialog on load; Lanjutkan restores 5 bricks in BUILD', () => {
+    seed();
+    mockWebGL2(true);
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Lanjutkan' }));
+    expect(useBloom.getState().placed.size).toBe(5);
+    expect(useBloom.getState().mode).toBe('BUILD');
+  });
+
+  it('no dialog without saved progress', () => {
+    mockWebGL2(true);
+    render(<App />);
+    expect(screen.queryByRole('dialog', { name: 'Lanjutkan progres' })).toBeNull();
+  });
+
+  it('fingerprint mismatch shows the adjustment toast', () => {
+    seed({ fingerprint: 'old' });
+    mockWebGL2(true);
+    render(<App />);
+    expect(screen.getByRole('status').textContent).toContain('Bunga ini diperbarui; sebagian progres disesuaikan');
+    expect(screen.getByRole('dialog', { name: 'Lanjutkan progres' })).toBeTruthy();
   });
 });
