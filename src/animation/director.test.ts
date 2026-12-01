@@ -232,3 +232,14 @@ describe('TKT-005 AC-8: restoring saved progress is not animated', () => {
     expect(d.ids()).toEqual([]);
   });
 });
+
+describe('TKT-006 AC-2: opening the gallery finishes the running animation first (FR-03)', () => {
+  it('openGallery() fast-forwards the active timeline and clears animating bricks', () => {
+    S().placeNext();
+    expect(d.busy()).toBe(true);
+    S().openGallery();
+    expect(log).toContain('progress#0(1)');
+    expect(d.busy()).toBe(false);
+    expect(d.ids()).toEqual([]);
+  });
+});
