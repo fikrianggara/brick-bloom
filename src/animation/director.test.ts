@@ -166,3 +166,39 @@ describe('TKT-003 AC-6: animation director', () => {
     expect(d.ids()).toEqual(['base-01', 'stem-01']);
   });
 });
+
+describe('TKT-004 AC-4: a drop seats the brick from the ghost position (150 ms back.out(2))', () => {
+  it('drop: one 150 ms back.out(2) tween from the ghost position to the slot, fully opaque', () => {
+    S().beginDrag('plate-4x4', 'terracotta');
+    S().updateSnap('base-01');
+    const ghost = { x: 2, y: 1, z: 3 };
+    S().endDrag(ghost);
+    expect(tls).toHaveLength(1);
+    const a = d.get('base-01')!;
+    expect(a).toMatchObject({ ...ghost, opacity: 1, kind: 'place' });
+    const ts = tweensOf(tls[0]!, 'base-01', d);
+    expect(ts).toHaveLength(1);
+    expect(ts[0]!.vars).toMatchObject({ duration: 0.15, ease: 'back.out(2)' });
+    expectAt(ts[0]!.vars, explodedPos(brick('base-01'), 0, bp().bricks));
+  });
+
+  it('undo/redo after a drop use the normal animations again', () => {
+    S().beginDrag('plate-4x4', 'terracotta');
+    S().updateSnap('base-01');
+    S().endDrag({ x: 2, y: 1, z: 3 });
+    S().undo();
+    S().redo();
+    const ts = tweensOf(tls[2]!, 'base-01', d);
+    expect(ts.map((t) => t.vars.duration)).toEqual([0.3, 0.15]);
+  });
+
+  it('reduced motion: a drop still just fades in place', () => {
+    reduced = true;
+    S().beginDrag('plate-4x4', 'terracotta');
+    S().updateSnap('base-01');
+    S().endDrag({ x: 2, y: 1, z: 3 });
+    const ts = tweensOf(tls[0]!, 'base-01', d);
+    expect(ts).toHaveLength(1);
+    expect(ts[0]!.vars).toMatchObject({ duration: 0.12, ease: 'none', opacity: 1 });
+  });
+});

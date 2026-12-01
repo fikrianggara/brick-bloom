@@ -80,7 +80,8 @@ export function createDirector({
     return add({ x: 0, y: SPAWN_UP, z: 0 }, scale(front, SPAWN_FRONT));
   };
 
-  const tweenBrick = (tl: TimelineLike, bp: Blueprint, id: string, kind: BrickAnim['kind'], at: number, reduced: boolean) => {
+  /** `dropFrom`: the brick was dropped from the ghost at this point (short seat only, TRD §4.5). */
+  const tweenBrick = (tl: TimelineLike, bp: Blueprint, id: string, kind: BrickAnim['kind'], at: number, reduced: boolean, dropFrom?: Vec3) => {
     const b = brickById(bp, id);
     if (!b) return;
     const slot = explodedPos(b, useBloom.getState().explode, bp.bricks);
@@ -90,6 +91,9 @@ export function createDirector({
     if (reduced) {
       a = { ...slot, opacity: kind === 'place' ? 0 : 1, kind };
       tl.to(a, { opacity: kind === 'place' ? 1 : 0, duration: T.reduced, ease: 'none' }, at);
+    } else if (kind === 'place' && dropFrom) {
+      a = { ...dropFrom, opacity: 1, kind };
+      tl.to(a, { ...slot, duration: T.seat, ease: 'back.out(2)' }, at);
     } else if (kind === 'place') {
       a = { ...add(approach, off), opacity: 0, kind };
       tl.to(a, { ...approach, opacity: 1, duration: T.fly, ease: 'power2.out' }, at);
@@ -116,6 +120,8 @@ export function createDirector({
     const added = order(bp).filter((id) => s.placed.has(id) && !before.placed.has(id));
     const removed = order(bp).filter((id) => !s.placed.has(id) && before.placed.has(id)).reverse();
     const reduced = reducedMotion();
+    // A drop sets lastDrop in the same update as placed.
+    const drop = s.lastDrop !== before.lastDrop ? s.lastDrop : null;
 
     // Autoplay ticks every 120 ms: join the running timeline so each brick gets its full flight.
     if (s.autoplay && active && !active.done && active.tl.isActive() && removed.length === 0) {
@@ -134,7 +140,7 @@ export function createDirector({
     batch.tl = timeline({ onComplete: () => complete(batch) });
     active = batch;
     removed.forEach((id, i) => tweenBrick(batch.tl, bp, id, 'remove', i * T.stagger, reduced));
-    added.forEach((id, i) => tweenBrick(batch.tl, bp, id, 'place', i * T.stagger, reduced));
+    added.forEach((id, i) => tweenBrick(batch.tl, bp, id, 'place', i * T.stagger, reduced, drop?.id === id ? drop.from : undefined));
     notify();
   });
 
