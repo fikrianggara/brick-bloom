@@ -13,8 +13,8 @@ export const mawar: FlowerParams = {
   head: {
     hub: { color: 'red' },
     layers: [
-      { count: 3, part: 'petal-cup-2x2', color: 'red', radius: 0.2, tilt: 80, phase: 0, yOffset: 2 },
-      { count: 5, part: 'petal-cup-2x2', color: 'red', radius: 0.85, tilt: 75, phase: 36, yOffset: -2 },
+      { count: 3, part: 'petal-cup-2x2', color: 'red', radius: 0.2, tilt: 80, phase: 0, yOffset: 1 },
+      { count: 5, part: 'petal-cup-2x2', color: 'red', radius: 0.95, tilt: 100, phase: 36, yOffset: -3 },
     ],
     center: { part: 'round-plate-2x2', color: 'red', rings: 2 },
   },

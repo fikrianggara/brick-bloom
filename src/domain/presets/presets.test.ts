@@ -44,7 +44,7 @@ describe('TKT-006 AC-1: presets tulip, mawar, matahari', () => {
       {
         "aster": "36 bricks · 12 steps · 8cc18d37",
         "matahari": "57 bricks · 17 steps · ef506afa",
-        "mawar": "23 bricks · 14 steps · 48e8bbbe",
+        "mawar": "23 bricks · 14 steps · 0f6d72b1",
         "tulip": "23 bricks · 15 steps · c67c8a21",
       }
     `);
