@@ -2,9 +2,9 @@ import { create } from 'zustand';
 import { buildFlower } from '../domain/generator/buildFlower';
 import { isClosed } from '../domain/graph';
 import { PRESETS } from '../domain/presets';
-import type { Blueprint, FlowerId } from '../domain/types';
+import type { Blueprint, ColorId, FlowerId, PartId, Vec3 } from '../domain/types';
 import { validateBlueprint } from '../domain/validate';
-import { activeStepPlaceable, nextTarget, order } from './selectors';
+import { activeStepPlaceable, dragCandidates, nextTarget, order } from './selectors';
 
 export type Mode = 'VIEW' | 'BUILD' | 'DISASSEMBLE';
 
@@ -12,6 +12,18 @@ export type Mode = 'VIEW' | 'BUILD' | 'DISASSEMBLE';
 export type Command =
   | { type: 'place'; ids: string[] }
   | { type: 'remove'; ids: string[] };
+
+/** Drag from the tray (TRD §4.2). */
+export interface DragState {
+  partId: PartId;
+  color: ColorId;
+  /** Active-step slots matching part + color. */
+  candidateIds: string[];
+  snappedId: string | null;
+}
+
+/** Origin hint for the director: this placement came from a drop at `from` (short seat, TRD §4.5). */
+export interface DropOrigin { id: string; from: Vec3 }
 
 export const HISTORY_CAP = 200;
 /** How long `H` marks the next target (FR-27). */
@@ -35,6 +47,9 @@ export interface BloomState {
   hintId: string | null;
   /** Incremented to ask the camera rig to return to `cameraHome`. */
   cameraResetNonce: number;
+  drag: DragState | null;
+  /** Set together with `placed` by a successful drop. */
+  lastDrop: DropOrigin | null;
   selectFlower(id: FlowerId): void;
   setMode(m: Mode): void;
   place(ids: string[]): void;
@@ -50,6 +65,12 @@ export interface BloomState {
   setExplode(f: number): void;
   toggleExplode(): void;
   resetCamera(): void;
+  /** Starts a drag only in BUILD and when the part has candidates (AC-3). */
+  beginDrag(partId: PartId, color: ColorId): void;
+  updateSnap(id: string | null): void;
+  /** Drop: place the snapped slot as one command; unsnapped ⇒ no state change besides ending the drag. */
+  endDrag(ghostPos: Vec3): void;
+  cancelDrag(): void;
 }
 
 const clamp01 = (f: number) => Math.min(1, Math.max(0, f));
@@ -74,7 +95,7 @@ const invert = (c: Command): Command => ({ type: c.type === 'place' ? 'remove' :
 export const useBloom = create<BloomState>()((set, get) => {
   let hintSeq = 0;
   /** Run a new user command: closure-guarded, recorded (cap 200), redo cleared. */
-  const run = (type: Command['type'], ids: string[]) => {
+  const run = (type: Command['type'], ids: string[], extra: Partial<BloomState> = {}) => {
     const { blueprint, placed, history } = get();
     if (!blueprint) return;
     // Record only ids that actually change: topo order for place, reverse for remove.
@@ -83,7 +104,7 @@ export const useBloom = create<BloomState>()((set, get) => {
     const cmd: Command = { type, ids: type === 'remove' ? changed.reverse() : changed };
     const next = apply(blueprint, placed, cmd);
     if (!next) return;
-    set({ placed: next, history: [...history, cmd].slice(-HISTORY_CAP), future: [] });
+    set({ ...extra, placed: next, history: [...history, cmd].slice(-HISTORY_CAP), future: [] });
   };
 
   return {
@@ -99,6 +120,8 @@ export const useBloom = create<BloomState>()((set, get) => {
     helpOpen: false,
     hintId: null,
     cameraResetNonce: 0,
+    drag: null,
+    lastDrop: null,
     selectFlower(id) {
       const params = PRESETS[id];
       if (!params) throw new Error(`Preset "${id}" belum tersedia`);
@@ -108,10 +131,10 @@ export const useBloom = create<BloomState>()((set, get) => {
       // Opens complete in VIEW; BUILD then starts from the completion overlay ("Mulai rakit").
       set({
         flowerId: id, blueprint, placed: new Set(blueprint.bricks.map((b) => b.id)), mode: 'VIEW', explode: 0,
-        history: [], future: [], autoplay: false, hintId: null,
+        history: [], future: [], autoplay: false, hintId: null, drag: null, lastDrop: null,
       });
     },
-    setMode: (mode) => set((s) => ({ mode, autoplay: mode === 'BUILD' && s.autoplay })),
+    setMode: (mode) => set((s) => ({ mode, autoplay: mode === 'BUILD' && s.autoplay, drag: mode === 'BUILD' ? s.drag : null })),
     place: (ids) => run('place', ids),
     remove: (ids) => run('remove', ids),
     removeAll: () => run('remove', [...get().placed]),
@@ -149,5 +172,22 @@ export const useBloom = create<BloomState>()((set, get) => {
     setExplode: (f) => set({ explode: clamp01(f) }),
     toggleExplode: () => set({ explode: get().explode >= 0.5 ? 0 : 1 }),
     resetCamera: () => set((s) => ({ cameraResetNonce: s.cameraResetNonce + 1 })),
+    beginDrag(partId, color) {
+      const { blueprint, placed, mode } = get();
+      if (!blueprint || mode !== 'BUILD') return;
+      const candidateIds = dragCandidates(blueprint, placed, partId, color);
+      if (candidateIds.length > 0) set({ drag: { partId, color, candidateIds, snappedId: null } });
+    },
+    updateSnap(id) {
+      const { drag } = get();
+      if (!drag || drag.snappedId === id || (id !== null && !drag.candidateIds.includes(id))) return;
+      set({ drag: { ...drag, snappedId: id } });
+    },
+    endDrag(ghostPos) {
+      const id = get().drag?.snappedId;
+      if (id) run('place', [id], { drag: null, lastDrop: { id, from: ghostPos } });
+      if (get().drag) set({ drag: null });
+    },
+    cancelDrag: () => { if (get().drag) set({ drag: null }); },
   };
 });

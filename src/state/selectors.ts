@@ -1,6 +1,7 @@
 import { activeStep, topoOrder } from '../domain/graph';
 import { PARTS } from '../domain/parts';
-import type { Blueprint, PlacedBrick } from '../domain/types';
+import type { Blueprint, ColorId, PartId, PlacedBrick } from '../domain/types';
+import type { BloomState } from './store';
 
 const orderMemo = new WeakMap<Blueprint, string[]>();
 
@@ -84,3 +85,41 @@ export function stepLabel(bp: Blueprint, step: number): string {
   }
   return labels.join(' + ');
 }
+
+/** Drag candidates (TRD §4.4): unplaced active-step bricks of this part + color whose dependencies are placed. */
+export function dragCandidates(bp: Blueprint, placed: ReadonlySet<string>, partId: PartId, color: ColorId): string[] {
+  return activeStepRemaining(bp, placed)
+    .filter((b) => b.partId === partId && b.color === color && b.dependsOn.every((d) => placed.has(d)))
+    .map((b) => b.id);
+}
+
+export interface TrayItem {
+  partId: PartId;
+  color: ColorId;
+  /** Unplaced bricks of this (part, color) in the active step. */
+  remaining: number;
+  /** A drag can start (at least one candidate). */
+  enabled: boolean;
+}
+
+/** Tray (FR-21): every distinct (part, color) of the flower in build order; only active-step ones are draggable. */
+export function trayItems(bp: Blueprint, placed: ReadonlySet<string>): TrayItem[] {
+  const remaining = activeStepRemaining(bp, placed);
+  const seen = new Set<string>();
+  const out: TrayItem[] = [];
+  for (const id of order(bp)) {
+    const { partId, color } = brickById(bp, id)!;
+    const key = `${partId}/${color}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      partId, color,
+      remaining: remaining.filter((b) => b.partId === partId && b.color === color).length,
+      enabled: dragCandidates(bp, placed, partId, color).length > 0,
+    });
+  }
+  return out;
+}
+
+/** OrbitControls are off while dragging (AFD §6.3). */
+export const orbitEnabled = (s: Pick<BloomState, 'drag'>) => s.drag === null;
