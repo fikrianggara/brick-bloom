@@ -24,7 +24,7 @@ kbd {
   color: var(--text);
 }
 
-.app { display: grid; grid-template-rows: auto 1fr auto; height: 100%; }
+.app { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); height: 100%; }
 
 .toolbar {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
@@ -44,7 +44,7 @@ kbd {
 .mode[aria-label] { padding: 6px 8px; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.workspace { display: flex; min-height: 0; }
+.workspace { display: flex; min-height: 0; min-width: 0; overflow: hidden; }
 .stage { position: relative; min-height: 0; flex: 1; min-width: 0; }
 .stage canvas { display: block; }
 
