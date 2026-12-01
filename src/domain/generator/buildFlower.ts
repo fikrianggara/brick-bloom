@@ -74,10 +74,10 @@ function boundsOf(bricks: PlacedBrick[]): Blueprint['bounds'] {
   return { min: clean(min), max: clean(max) };
 }
 
-/** Frame the whole bounds from a 3/4 elevated view. */
+/** Frame the whole bounds from a 3/4 view about 30° above horizontal (petals not edge-on). */
 function cameraFor({ min, max }: Blueprint['bounds']): Blueprint['cameraHome'] {
   const target = scale(add(min, max), 0.5);
   const radius = Math.hypot(max.x - min.x, max.y - min.y, max.z - min.z) / 2;
-  const position = add(target, scale(normalize({ x: 1, y: 0.6, z: 1.4 }), radius * 2.2));
+  const position = add(target, scale(normalize({ x: 1, y: 1, z: 1.4 }), radius * 2.2));
   return { position: clean(position), target: clean(target) };
 }

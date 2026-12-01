@@ -1,0 +1,27 @@
+import { Canvas, type CanvasProps } from '@react-three/fiber';
+import type { HoverInfo } from './BrickMesh';
+import { CAMERA_FOV } from './camera';
+import { CameraRig } from './CameraRig';
+import { Scene } from './Scene';
+
+export type { HoverInfo };
+
+/** Canvas config: render on demand only (SYSTEM_ARCHITECTURE §5, AC-8). */
+export const CANVAS_PROPS = {
+  frameloop: 'demand',
+  shadows: true,
+  dpr: [1, 2],
+  camera: { fov: CAMERA_FOV, near: 0.1, far: 500 },
+} satisfies Omit<CanvasProps, 'children'>;
+
+const BG = '#0E0F11';
+
+export function Stage({ onHover }: { onHover?: (h: HoverInfo | null) => void }) {
+  return (
+    <Canvas {...CANVAS_PROPS} aria-label="Tampilan 3D bunga">
+      <color attach="background" args={[BG]} />
+      <Scene onHover={onHover} />
+      <CameraRig />
+    </Canvas>
+  );
+}
