@@ -184,8 +184,24 @@ describe('TKT-001 AC-4: generator handles other param shapes', () => {
     expect(byId['petal-L2-01']!.dependsOn).toEqual(['hub-01', 'petal-L1-01']);
     expect(byId['petal-L2-01']!.step).toBe(byId['petal-L1-01']!.step + 1);
     expect(byId['petal-L2-01']!.explodeDist).toBeCloseTo(2);
-    expect(bp.bricks.filter((x) => x.group === 'center')).toHaveLength(7);
+    expect(bp.bricks.filter((x) => x.group === 'center')).toHaveLength(4);
     expect(bp.bricks.at(-1)!.step).toBe(bp.stepCount);
+  });
+
+  // TKT-006: the hex "1 + 6k" ring layout put 1x1 plates off the stud grid (V06). Rings are now
+  // the integer stud centers within rings + 0.25 studs of the head axis: 1 → 4, 2 → 16, 3 → 32.
+  it('TKT-006 AC-1: round-plate-1x1 center rings snap to integer stud centers and pass V06/V07', () => {
+    for (const [rings, n] of [[1, 4], [2, 16], [3, 32]] as const) {
+      const bp = buildFlower({ ...aster, leaves: [], head: { ...aster.head, center: { part: 'round-plate-1x1', color: 'brown', rings } } });
+      const centers = bp.bricks.filter((x) => x.group === 'center');
+      expect(centers).toHaveLength(n);
+      for (const c of centers) {
+        expect(isInt(c.pos.x)).toBe(true);
+        expect(isInt(c.pos.z)).toBe(true);
+        expect(Math.hypot(c.pos.x - 0.5, c.pos.z - 0.5)).toBeLessThanOrEqual(rings + 0.25);
+      }
+      expect(validateBlueprint(bp).filter((i) => i.code === 'V06' || i.code === 'V07')).toEqual([]);
+    }
   });
 
   it('stacks round-plate-2x2 center rings and works without a center', () => {
