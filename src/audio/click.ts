@@ -31,6 +31,11 @@ export function playClick(ctx: ClickContext, kind: keyof typeof CLICK, at: numbe
   osc.stop(at + LENGTH + 0.01);
 }
 
+const defaultIdle = (fn: () => void) => {
+  if (typeof globalThis.requestIdleCallback === 'function') globalThis.requestIdleCallback(() => fn(), { timeout: 3000 });
+  else setTimeout(fn, 1000);
+};
+
 const defaultContext = (): ClickContext | null => {
   const Ctor = globalThis.AudioContext;
   return Ctor ? new Ctor() : null;
@@ -41,15 +46,22 @@ const defaultContext = (): ClickContext | null => {
  * brick clicks when it seats (end of its flight), a removed one when it lifts off. Silent when
  * `settings.muted`, when a flower loads and when saved progress is restored. Returns a disposer.
  */
-export function startClickSound({ createContext = defaultContext }: { createContext?: () => ClickContext | null } = {}): () => void {
+export function startClickSound({
+  createContext = defaultContext,
+  whenIdle = defaultIdle,
+}: { createContext?: () => ClickContext | null; whenIdle?: (fn: () => void) => void } = {}): () => void {
   let ctx: ClickContext | null | undefined;
+  let stopped = false;
   const context = () => {
     if (ctx === undefined) {
       try { ctx = createContext(); } catch { ctx = null; }
     }
-    if (ctx?.state === 'suspended') void ctx.resume?.();
+    if (ctx?.state === 'suspended') void ctx.resume?.().catch(() => {});
     return ctx;
   };
+  // Creating an AudioContext costs ~150–200 ms on the main thread: do it while idle, not on the
+  // first click (it starts suspended until a user gesture; resume() is cheap) — TKT-006 polish c.
+  whenIdle(() => { if (!stopped) context(); });
 
   const unsubscribe = useBloom.subscribe((s: BloomState, prev: BloomState) => {
     if (s.placed === prev.placed || s.settings.muted) return;
@@ -65,5 +77,8 @@ export function startClickSound({ createContext = defaultContext }: { createCont
     for (let i = 0; i < Math.min(removed, MAX_CLICKS_PER_CHANGE); i++) playClick(c, 'remove', now + i * T.stagger);
     for (let i = 0; i < Math.min(added, MAX_CLICKS_PER_CHANGE); i++) playClick(c, 'place', now + seat + i * T.stagger);
   });
-  return unsubscribe;
+  return () => {
+    stopped = true;
+    unsubscribe();
+  };
 }

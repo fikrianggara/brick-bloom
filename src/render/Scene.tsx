@@ -7,6 +7,7 @@ import { clickBrick } from '../interaction/disassemble';
 import { useBloom } from '../state/store';
 import { BrickMesh, type HoverInfo } from './BrickMesh';
 import { Ghost } from './Ghost';
+import { prewarm } from './prewarm';
 import { SlotMarkers } from './SlotMarkers';
 
 const NONE: string[] = [];
@@ -36,6 +37,11 @@ export function Scene({ onHover, hoverId = null }: Props) {
   const disassemble = useBloom((s) => s.mode === 'DISASSEMBLE');
   const animating = useAnimatingIds();
   const invalidate = useThree((s) => s.invalidate);
+  const gl = useThree((s) => s.gl);
+  const camera = useThree((s) => s.camera);
+  const scene = useThree((s) => s.scene);
+  // TKT-006 polish c: compile every program this flower needs once, before the user interacts.
+  useEffect(() => { if (blueprint) void prewarm(gl, blueprint, camera, scene); }, [blueprint, gl, camera, scene]);
   const outlineId = disassemble && blueprint && hoverId && isRemovable(blueprint, placed, hoverId) ? hoverId : null;
   // Outlines builds its mesh imperatively: ask for a frame when the outline moves (frameloop="demand").
   useEffect(() => { invalidate(); }, [outlineId, invalidate]);

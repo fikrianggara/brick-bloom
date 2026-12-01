@@ -35,12 +35,14 @@ function fakeContext(): ClickContext {
 }
 
 let stop: () => void = () => {};
+let idle: Array<() => void> = [];
 beforeEach(() => {
+  idle = [];
   oscs = [];
   created = 0;
   S().selectFlower('aster');
   useBloom.setState({ placed: new Set(), mode: 'BUILD', history: [], future: [], settings: { muted: false, reducedMotion: false } });
-  stop = startClickSound({ createContext: fakeContext });
+  stop = startClickSound({ createContext: fakeContext, whenIdle: (fn) => idle.push(fn) });
 });
 afterEach(() => stop());
 
@@ -80,12 +82,20 @@ describe('TKT-006 AC-4: WebAudio click on place / remove', () => {
     expect(oscs).toHaveLength(1);
   });
 
-  it('loading a flower or restoring saved progress is silent; the context is created lazily', () => {
-    expect(created).toBe(0);
+  it('loading a flower or restoring saved progress is silent', () => {
     S().selectFlower('tulip');
     S().offerResume({ placedIds: ['base-01'], explode: 0 });
     S().resume();
     expect(oscs).toHaveLength(0);
+  });
+
+  it('TKT-006 polish c: the AudioContext is created once, while idle — not on the first click', () => {
     expect(created).toBe(0);
+    idle.forEach((fn) => fn());
+    expect(created).toBe(1);
+    S().placeNext();
+    S().placeNext();
+    expect(created).toBe(1);
+    expect(oscs).toHaveLength(2);
   });
 });
