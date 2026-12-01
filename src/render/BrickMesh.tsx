@@ -15,12 +15,14 @@ export interface HoverInfo {
 interface Props {
   brick: PlacedBrick;
   explode: number;
+  /** Blueprint bricks, for the hierarchical explode offset. */
+  bricks?: readonly PlacedBrick[];
   onHover?: (h: HoverInfo | null) => void;
 }
 
 /** One brick: shared geometry/material, position = explodedPos (SYSTEM_ARCHITECTURE §5). */
-export function BrickMesh({ brick, explode, onHover }: Props) {
-  const p = explodedPos(brick, explode);
+export function BrickMesh({ brick, explode, bricks, onHover }: Props) {
+  const p = explodedPos(brick, explode, bricks);
   const over = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
     onHover?.({ brick, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY });

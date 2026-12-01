@@ -43,14 +43,14 @@ describe('TKT-002 AC-3: one mesh per placed brick', () => {
   });
 });
 
-describe('TKT-002 AC-4: mesh position = explodedPos(brick, explode)', () => {
+describe('TKT-002 AC-4: mesh position = explodedPos(brick, explode, blueprint bricks)', () => {
   it.each([0, 0.5, 1])('explode %f', async (f) => {
     useBloom.getState().setExplode(f);
     const bp = useBloom.getState().blueprint!;
     const r = await ReactThreeTestRenderer.create(<Scene />);
     for (const m of brickMeshes(r.scene.instance)) {
       const b = bp.bricks.find((x) => x.id === m.userData.brickId)!;
-      const p = explodedPos(b, f);
+      const p = explodedPos(b, f, bp.bricks);
       expect(m.position.x).toBeCloseTo(p.x);
       expect(m.position.y).toBeCloseTo(p.y);
       expect(m.position.z).toBeCloseTo(p.z);

@@ -140,7 +140,7 @@ describe('TKT-001 AC-7: Aster structural bricks satisfy the TRD §2 grid invaria
     expect(x.rot.z).toBe(0);
   });
 
-  it('explodedPos(b,0) = pos and explodedPos(b,1) = pos + explodeDir * explodeDist for every Aster brick', () => {
+  it('without blueprint context (root formula): explodedPos(b,0) = pos and explodedPos(b,1) = pos + explodeDir * explodeDist for every Aster brick', () => {
     for (const x of bp.bricks) {
       expect(explodedPos(x, 0)).toEqual(x.pos);
       const p = explodedPos(x, 1);

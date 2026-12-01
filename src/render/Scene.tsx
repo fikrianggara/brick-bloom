@@ -40,7 +40,7 @@ export function Scene({ onHover }: Props) {
       <ContactShadows position={[cx, min.y - 0.001, cz]} scale={span * 1.5} opacity={0.5} blur={2.4} far={span} />
       {blueprint.bricks
         .filter((b) => placed.has(b.id))
-        .map((b) => <BrickMesh key={b.id} brick={b} explode={explode} onHover={onHover} />)}
+        .map((b) => <BrickMesh key={b.id} brick={b} explode={explode} bricks={blueprint.bricks} onHover={onHover} />)}
     </>
   );
 }
