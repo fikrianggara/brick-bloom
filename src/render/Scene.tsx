@@ -1,16 +1,34 @@
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useSyncExternalStore } from 'react';
+import { getDirector } from '../animation/director';
 import { useBloom } from '../state/store';
 import { BrickMesh, type HoverInfo } from './BrickMesh';
+import { SlotMarkers } from './SlotMarkers';
+
+const NONE: string[] = [];
+const noSubscribe = () => () => {};
+
+/** Ids the director is animating; re-renders when that set changes and keeps frames coming while busy. */
+function useAnimatingIds(): string[] {
+  const director = getDirector();
+  const ids = useSyncExternalStore(director?.subscribe ?? noSubscribe, director?.ids ?? (() => NONE));
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => { invalidate(); }, [ids, invalidate]);
+  useFrame(() => { if (getDirector()?.busy()) invalidate(); });
+  return ids;
+}
 
 interface Props {
   onHover?: (h: HoverInfo | null) => void;
 }
 
-/** Lights + placed bricks (TRD §4.3). Studio-like environment built locally (no HDR download). */
+/** Lights + placed (and still-animating) bricks + BUILD slot markers (TRD §4.3). Studio-like environment built locally (no HDR download). */
 export function Scene({ onHover }: Props) {
   const blueprint = useBloom((s) => s.blueprint);
   const placed = useBloom((s) => s.placed);
   const explode = useBloom((s) => s.explode);
+  const animating = useAnimatingIds();
   if (!blueprint) return null;
   const { min, max } = blueprint.bounds;
   const span = Math.max(max.x - min.x, max.z - min.z, max.y - min.y);
@@ -41,8 +59,9 @@ export function Scene({ onHover }: Props) {
       <directionalLight intensity={0.45} position={[cx - span * 0.8, max.y * 0.6, cz - span * 0.6]} />
       <ContactShadows position={[cx, min.y - 0.001, cz]} scale={span * 1.5} opacity={0.5} blur={2.4} far={span} />
       {blueprint.bricks
-        .filter((b) => placed.has(b.id))
+        .filter((b) => placed.has(b.id) || animating.includes(b.id))
         .map((b) => <BrickMesh key={b.id} brick={b} explode={explode} bricks={blueprint.bricks} onHover={onHover} />)}
+      <SlotMarkers />
     </>
   );
 }
