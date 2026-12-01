@@ -103,3 +103,17 @@ describe('TKT-002 AC-6: hover tooltip', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 });
+
+describe('TKT-003 AC-8: ? opens the shortcut overlay inside the app', () => {
+  it('? toggles the dialog; 2 shows the step panel and the completion overlay', () => {
+    mockWebGL2(true);
+    render(<App />);
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' })); });
+    expect(screen.getByRole('dialog', { name: 'Daftar shortcut' })).toBeTruthy();
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
+    expect(screen.queryByRole('dialog', { name: 'Daftar shortcut' })).toBeNull();
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: '2' })); });
+    expect(screen.getByRole('complementary', { name: 'Langkah' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Bunga selesai' })).toBeTruthy();
+  });
+});
