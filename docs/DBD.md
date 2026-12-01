@@ -1,6 +1,6 @@
 # DBD — Brick Bloom
 
-> Database & Data Model Design · v0.1 · 2026-12-01 · Status: **Draft, menunggu review**
+> Database & Data Model Design · v0.1 · 2026-12-01 · Status: **Disinkronkan dengan implementasi v0.1**
 > Rujukan: [TRD §3](TRD.md#3-kontrak-data-canonical-schemas)
 
 ## 1. Topologi penyimpanan
@@ -50,6 +50,7 @@ erDiagram
   BLUEPRINT {
     int schemaVersion
     string flowerId FK
+    string name
     int stepCount
     string fingerprint
   }
@@ -126,7 +127,7 @@ Nilai hex adalah palet stylized buatan sendiri, bukan kode warna produk komersia
 | `dependsOn` | string[] | FK ke `PlacedBrick.id`; kosong hanya di step 1 | |
 | `insertDir` | `Vec3` | unit vector | Arah masuk saat animasi |
 | `explodeDir` | `Vec3` | unit vector | |
-| `explodeDist` | float ≥ 0 | | Jarak pada explode = 1 |
+| `explodeDist` | float ≥ 0 | | Jarak target sepanjang `explodeDir` pada explode = 1 (posisi aktual dihitung bertingkat lewat `explodeOffsets`, lihat [TRD §4.1](TRD.md#41-domain-srcdomain-typescript-murni-tanpa-import-threereact)) |
 | `group` | enum | `base\|stem\|leaf\|head\|center` | Untuk panel langkah & isolasi |
 
 ### 3.4 `Blueprint` (T2)
@@ -135,6 +136,7 @@ Nilai hex adalah palet stylized buatan sendiri, bukan kode warna produk komersia
 |---|---|---|
 | `schemaVersion` | `1` | Naik jika bentuk `PlacedBrick` berubah |
 | `flowerId` | `FlowerId` | |
+| `name` | string | Nama tampilan bunga |
 | `stepCount` | int | `max(step)` |
 | `bounds` | `{min,max}` | Untuk framing kamera |
 | `cameraHome` | `{position,target}` | Dihitung dari `bounds` |
@@ -162,7 +164,7 @@ Key: `brickbloom:v1:progress:<flowerId>`
 | `explode` | float | 0..1 |
 | `updatedAt` | ISO-8601 UTC | |
 
-History undo/redo **tidak** disimpan. Reload memulai riwayat kosong.
+Aplikasi dimulai di layar galeri (kartu galeri membaca `localStorage` untuk menampilkan status progres tiap bunga). Saat user memilih bunga yang punya progres tersimpan belum selesai (`0 < placedIds.length < total`), `ResumeDialog` menawarkan **Lanjutkan** (memulihkan `placedIds` & `explode` di mode `BUILD`) atau **Mulai ulang** (menghapus key progres bunga tersebut dan tetap di `VIEW`). History undo/redo **tidak** disimpan; reload atau lanjutkan memulai riwayat kosong.
 
 ### 3.6 `Settings` (T3)
 
@@ -178,11 +180,11 @@ Key: `brickbloom:v1:settings`
 
 | Data | Batas | Mekanisme |
 |---|---|---|
-| History undo | 200 command | `history.splice(0, history.length - 200)` setelah push |
+| History undo | 200 command | `[...history, cmd].slice(-200)` setelah push |
 | Redo | dikosongkan pada aksi baru | standar |
 | Progress | 1 entri per preset (4 di v1) | overwrite; tidak perlu eviction |
 | Cache thumbnail | 16 part × 11 warna maksimum, praktiknya hanya kombinasi yang dipakai preset | dibuat lazy, tidak dihapus selama sesi |
-| Ukuran `localStorage` | < 20 KB total (perkiraan: 400 ID × ~12 char × 4 preset) | tidak perlu kuota khusus |
+| Ukuran `localStorage` | < 20 KB total (batas 400 ID; aktual preset v1: 23–57 brick per bunga) | tidak perlu kuota khusus |
 
 ## 5. Migrasi & kompatibilitas
 
@@ -190,7 +192,7 @@ Key: `brickbloom:v1:settings`
 |---|---|---|
 | Fingerprint sama | `progress.fingerprint === bp.fingerprint` | Muat apa adanya |
 | Fingerprint beda (preset/generator berubah) | mismatch | Pertahankan ID yang masih ada, lalu ambil **closure terbesar** (buang ID yang dependensinya hilang). Beri tahu user "Bunga ini diperbarui; sebagian progres disesuaikan" |
-| Prefix key `v1` → `v2` | key lama ditemukan saat boot | Fungsi migrasi eksplisit `migrateV1toV2`. Jika gagal, hapus key lama |
+| Prefix key `v1` → `v2` | key lama ditemukan saat boot | *(Rencana untuk v2)* Fungsi migrasi eksplisit `migrateV1toV2`. Jika gagal, hapus key lama |
 | JSON rusak | `JSON.parse` / validasi gagal | Hapus key, mulai bersih |
 
 ## 6. Data uji

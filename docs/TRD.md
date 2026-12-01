@@ -1,6 +1,6 @@
 # TRD — Brick Bloom
 
-> Technical Requirements Document · v0.1 · 2026-12-01 · Status: **Draft, menunggu review**
+> Technical Requirements Document · v0.1 · 2026-12-01 · Status: **Disinkronkan dengan implementasi v0.1**
 > Rujukan: [PRD](PRD.md) · [AFD](AFD.md) · [DBD](DBD.md) · [Arsitektur](SYSTEM_ARCHITECTURE.md)
 
 ## 1. Tech stack
@@ -9,7 +9,7 @@ Versi diambil dari npm registry pada 2026-12-01. Pin ulang saat scaffolding dan 
 
 | Lapisan | Paket | Versi | Alasan |
 |---|---|---|---|
-| Bahasa | `typescript` | 7.0.2 | Strict mode. Jika ada plugin yang belum kompatibel dengan TS 7, turun ke 5.x terakhir dan catat |
+| Bahasa | `typescript` | 5.9.3 | Strict mode. Turun dari target 7.0.2 karena `typescript-eslint` (8.74.0) belum mendukung TS 7 |
 | Bundler / dev server | `vite` | 8.4.0 | SPA statis, HMR |
 | UI | `react`, `react-dom` | 19.3.1 | Panel, tray, galeri |
 | 3D | `three` | 0.187.0 | Renderer WebGL2 |
@@ -109,7 +109,7 @@ export interface FlowerParams {
       count: number;               // jumlah kelopak di lapisan ini
       part: 'petal-1x2' | 'petal-2x3' | 'petal-cup-2x2';
       color: ColorId;
-      radius: number;              // jarak pangkal kelopak dari sumbu batang
+      radius: number;              // jarak pangkal kelopak keluar dari tepi hub (pos = HUB_RADIUS + radius)
       tilt: number;                // derajat dari horizontal (0 = datar, 90 = tegak)
       phase: number;               // derajat offset rotasi lapisan
       yOffset: number;             // dalam satuan PLATE_H relatif ke atas hub
@@ -119,18 +119,18 @@ export interface FlowerParams {
 }
 ```
 
-Aturan `center`: untuk `round-plate-2x2`, `rings = n` berarti `n` plate ditumpuk di atas hub. Untuk `round-plate-1x1`, terdapat 1 plate di tengah ditambah `6k` plate pada cincin ke-k (k = 1..n).
+Aturan `center`: untuk `round-plate-2x2`, `rings = n` berarti `n` plate ditumpuk di atas hub. Untuk `round-plate-1x1`, plate diletakkan di koordinat stud bilangan bulat `(x, z)` pada jarak Euclidean `≤ rings` dari sumbu hub (`centerDisc(rings)`: `rings = 1` → 4 plate, `rings = 2` → 12 plate, `rings = 3` → 32 plate) agar memenuhi invariant grid V06.
 
-### 3.1 Nilai awal preset
+### 3.1 Nilai preset (v1)
 
-Ini nilai awal yang akan di-tune saat review visual (F6). Validator V07 akan menolak kombinasi yang membuat kelopak bertabrakan.
+Parameter berikut telah disetel pada TKT-006 agar bebas tabrakan (lolos validator V06/V07) dan dikunci oleh snapshot test (`src/domain/presets/presets.test.ts`).
 
-| Preset | Base | Batang | Daun `(atStemIndex, side, part, tilt)` | Hub | Lapisan kelopak `(count, part, color, radius, tilt, phase, yOffset)` | Center | Total brick |
+| Preset | Base | Batang | Daun `(atStemIndex, side, part, tilt)` | Hub | Lapisan kelopak `(count, part, color, radius, tilt, phase, yOffset)` | Center | Total brick (langkah) |
 |---|---|---|---|---|---|---|---|
-| `aster` | `plate-4x4` terakota | 8 × dark-green | (2, 0, leaf-1x4, 30), (5, 180, leaf-1x4, 30) | yellow | (12, petal-1x2, white, 1.0, 10, 0, 0) | round-plate-2x2 yellow, 1 | 25 |
-| `tulip` | `plate-4x4` terakota | 10 × leaf-green | (1, 90, leaf-2x3, 70), (1, 270, leaf-2x3, 70) | magenta | (3, petal-cup-2x2, magenta, 0.6, 80, 0, 1), (3, petal-cup-2x2, magenta, 0.8, 75, 60, 0) | — | 20 |
-| `mawar` | `plate-4x4` terakota | 9 × dark-green | (3, 0, leaf-2x3, 35), (6, 180, leaf-2x3, 35) | red | (3, petal-1x2, red, 0.4, 80, 0, 2), (5, petal-2x3, red, 0.8, 65, 36, 1), (7, petal-2x3, red, 1.2, 45, 0, 0), (9, petal-2x3, red, 1.6, 25, 20, 0) | — | 37 |
-| `matahari` | `plate-4x4` terakota | 12 × leaf-green | (3, 0, leaf-2x3, 20), (6, 180, leaf-2x3, 20), (9, 90, leaf-2x3, 20) | brown | (14, petal-1x2, yellow, 1.4, 15, 0, 0), (14, petal-1x2, orange, 1.6, 5, 12.86, 0) | round-plate-1x1 brown, 2 | 64 |
+| `aster` | `plate-4x4` terakota | 8 × dark-green | (2, 0, leaf-1x4, 30), (5, 180, leaf-1x4, 30) | yellow | (12, petal-1x2, white, 1.0, 10, 0, 0) | round-plate-1x1 yellow, 2 (12 plate) | 36 (12 langkah) |
+| `tulip` | `plate-4x4` terakota | 10 × leaf-green | (1, 90, leaf-2x3, 70), (4, 270, leaf-2x3, 70) | magenta | (3, petal-cup-2x2, magenta, 0.15, 75, 0, 0), (3, petal-cup-2x2, magenta, 0.35, 60, 60, -3) | round-plate-2x2 magenta, 3 | 23 (15 langkah) |
+| `mawar` | `plate-4x4` terakota | 9 × dark-green | (3, 0, leaf-2x3, 35), (6, 180, leaf-2x3, 35) | red | (3, petal-cup-2x2, red, 0.2, 80, 0, 1), (5, petal-cup-2x2, red, 0.95, 100, 36, -3) | round-plate-2x2 red, 2 | 23 (14 langkah) |
+| `matahari` | `plate-4x4` terakota | 12 × leaf-green | (3, 0, leaf-2x3, 20), (6, 180, leaf-2x3, 20), (9, 90, leaf-2x3, 20) | brown | (14, petal-1x2, yellow, 1.35, 15, 0, 0), (14, petal-1x2, orange, 1.35, 5, 12.86, -3) | round-plate-1x1 brown, 2 (12 plate) | 57 (17 langkah) |
 
 Warna daun mengikuti warna batang kecuali disebut lain. Total brick dihitung dari aturan generator di atas dan dikunci oleh snapshot test. Semua preset jauh di bawah batas 400 (NFR-02), sehingga ada ruang untuk bunga yang lebih detail tanpa mengubah arsitektur.
 
@@ -145,18 +145,18 @@ Warna daun mengikuti warna batang kecuali disebut lain. Total brick dihitung dar
 | `generator/stem.ts`, `leaves.ts`, `head.ts` | Sub-generator per kelompok | masing-masing mengembalikan `PlacedBrick[]` tanpa `step` final |
 | `graph.ts` | Operasi graph | `topoOrder(bp)`, `dependents(bp, id)`, `isRemovable(bp, placed, id)`, `activeStep(bp, placed)`, `isClosed(bp, placed)` |
 | `validate.ts` | Validasi blueprint | `validateBlueprint(bp): ValidationIssue[]` |
-| `explode.ts` | Posisi explode | `explodedPos(b: PlacedBrick, f: number): Vec3` |
+| `explode.ts` | Posisi explode | `explodeOffsets(bricks)`, `explodedPos(b, f, bricks?)`, `explodedBounds(bricks, f?)` |
 | `presets/*.ts` | 4 `FlowerParams` | data murni |
 
 **Algoritma generator (urutan langkah):**
 
 1. Step 1: `base`.
-2. Step 2..k: batang, `round-brick-1x1` ditumpuk dari bawah. Satu brick per langkah sampai 3 brick, lalu dikelompokkan 3 brick per langkah agar langkah tidak terlalu banyak. `dependsOn` = brick tepat di bawahnya.
+2. Step 2..k: batang, `round-brick-1x1` ditumpuk dari bawah, **satu brick per langkah**. (Pengelompokan 3 brick per langkah tidak dipakai karena bertentangan dengan aturan V04: tiap segmen bergantung pada segmen tepat di bawahnya sehingga `step(b) > step(d)` mewajibkan langkah berurutan.) `dependsOn` = brick tepat di bawahnya.
 3. Daun: masuk ke langkah yang sama dengan segmen batang tempat daun menempel, ditambah 1. `dependsOn` = segmen batang itu. `insertDir` = arah horizontal ke batang.
 4. `hub-2x2` di puncak batang: satu langkah sendiri.
-5. Kelopak: **satu lapisan = satu langkah**, dari lapisan dalam ke luar. Posisi kelopak ke-i: `angle = phase + i * 360 / count`, `pos = hubTop + polar(radius, angle) + yOffset * PLATE_H`, `rot = { y: angle, x: -tilt }`. `dependsOn` = hub, ditambah kelopak di lapisan sebelumnya pada sudut terdekat (supaya bongkar dimulai dari luar). `insertDir` = arah radial ke dalam dan sedikit ke bawah.
+5. Kelopak: **satu lapisan = satu langkah**, dari lapisan dalam ke luar. Posisi kelopak ke-i: `angle = phase + i * 360 / count`, `pos = hubTop + polar(HUB_RADIUS + radius, angle) + yOffset * PLATE_H`, `rot = { y: angle, x: -tilt }`. `dependsOn` = hub, ditambah kelopak di lapisan sebelumnya pada sudut terdekat (supaya bongkar dimulai dari luar). `insertDir` = arah radial ke dalam dan sedikit ke bawah.
 6. Center: langkah terakhir. `dependsOn` = hub.
-7. `explodeDir`: batang dan base vertikal (`{0,1,0}`, `explodeDist = 0.6 × kedalaman graph`); daun dan kelopak radial ke luar (`explodeDist = 1.5 + 0.5 × indeks lapisan`).
+7. `explodeDir` & explode bertingkat: brick struktural (`base`, `stem`, `hub-01`, `center`) vertikal (`{0,1,0}`, `explodeDist = 0.6 × kedalaman graph` dari `base-01`); daun (`explodeDist = 1.5`) dan kelopak (`explodeDist = 1.5 + 0.5 × indeks lapisan`) radial ke luar. Posisi explode dihitung secara bertingkat lewat `explodeOffsets(bricks)`: tiap brick mewarisi `offset(parent)` dari dependensi struktural dengan offset terbesar (atau dependensi mana pun dengan offset terbesar), lalu ditambah `explodeDir × max(0, explodeDist − offset(parent)·explodeDir)`. Dengan begitu daun ikut naik bersama segmen batangnya dan kepala bunga (kelopak serta `center`) ikut naik bersama `hub-01`, sementara rantai vertikal segaris tidak menggandakan jarak.
 8. ID dibentuk dari kelompok dan indeks (`stem-03`, `petal-L2-05`), sehingga snapshot stabil.
 
 **Aturan validator (semua harus lolos agar preset boleh dimuat):**
@@ -208,6 +208,8 @@ Aksi store (semuanya murni dan bisa diuji tanpa three):
 `selectFlower(id)`, `setMode(m)`, `place(ids)`, `remove(ids)`, `undo()`, `redo()`, `placeNext()`, `completeStep()`, `removeAll()`, `setExplode(f)`, `beginDrag(partId, color)`, `updateSnap(id|null)`, `endDrag()`.
 
 Setiap aksi yang mengubah `placed` **menolak** hasil yang melanggar `isClosed` dan tidak melakukan apa-apa (no-op). Tidak ada exception di jalur UI.
+
+**Alur buka & lanjutkan progres:** aplikasi dibuka langsung di galeri (`galleryOpen: true`, `flowerId: null`). Memilih bunga memanggil `selectFlower(id)` untuk memuat bunga utuh di mode `VIEW`; jika ada progres tersimpan yang belum selesai (`resumeOffer`), `ResumeDialog` menawarkan **Lanjutkan** (memulihkan `placed` & `explode` lalu masuk mode `BUILD`) atau **Mulai ulang** (menghapus progres tersimpan dan tetap di `VIEW`).
 
 ### 4.3 Render (`src/render`)
 
@@ -296,7 +298,7 @@ window.__bb = {
 - `vite build` menghasilkan SPA statis di `dist/`, base path `./` agar bisa di-host di subpath.
 - `three` diimpor per modul (`three/examples/jsm/utils/BufferGeometryUtils.js`), bukan namespace penuh, agar tree-shaking efektif.
 - Lapisan `src/domain` dilarang mengimpor `three`, `react`, atau `gsap`; dijaga dengan rule ESLint `no-restricted-imports`.
-- Dev server: port **5190** (`strictPort: true`), preview: **4190**. Port 3000 sudah terpakai di mesin dev.
+- Dev server: port **5190** (`strictPort: true`), preview: **4190** (`strictPort: true`). Port 3000 sudah terpakai di mesin dev. Catatan E2E: port 4190 masuk daftar port terlarang (ManageSieve) di Firefox dan WebKit; di `playwright.config.ts`, Firefox memakai override `network.security.ports.banned.override`, sedangkan WebKit dijalankan dengan `E2E_PORT=4290`.
 - Hook `window.__bb` dibuang dari build produksi (dead-code elimination via `import.meta.env`).
 
 ## 7. Strategi test (TDD)
