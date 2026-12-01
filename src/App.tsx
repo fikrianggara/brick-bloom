@@ -9,6 +9,7 @@ import { hasWebGL2 } from './render/webgl';
 import { useBloom } from './state/store';
 import { CompletionOverlay } from './ui/CompletionOverlay';
 import { ExplodeSlider } from './ui/ExplodeSlider';
+import { Gallery } from './ui/Gallery';
 import { HelpOverlay } from './ui/HelpOverlay';
 import { HintBar } from './ui/HintBar';
 import { HoverTooltip } from './ui/HoverTooltip';
@@ -33,12 +34,8 @@ function Viewer() {
   const removable = hover && removability(hover.brick.id);
   const cursor = removable === 'removable' ? 'pointer' : removable === 'blocked' ? 'not-allowed' : undefined;
 
-  // Persistence first, so the initial selection already gets its saved-progress offer (FR-02).
+  // Settings at start; saved progress is offered when a flower is picked in the gallery (FR-02).
   useEffect(() => startPersistence(), []);
-
-  useEffect(() => {
-    if (!useBloom.getState().blueprint) useBloom.getState().selectFlower('aster');
-  }, []);
 
   useEffect(() => {
     const stopDirector = startDirector();
@@ -66,6 +63,7 @@ function Viewer() {
       <Tray />
       <HintBar />
       <HoverTooltip hover={dragging ? null : hover} />
+      <Gallery />
       <HelpOverlay />
       <ResumeDialog />
       <Toast />

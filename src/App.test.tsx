@@ -25,8 +25,14 @@ function mockWebGL2(available: boolean) {
 
 beforeEach(() => {
   canvasProps.last = null;
-  useBloom.setState({ flowerId: null, blueprint: null, placed: new Set(), explode: 0, mode: 'VIEW', resumeOffer: null, toast: null });
+  useBloom.setState({
+    flowerId: null, blueprint: null, placed: new Set(), explode: 0, mode: 'VIEW', resumeOffer: null, toast: null,
+    galleryOpen: true, helpOpen: false, settingsOpen: false,
+  });
 });
+
+/** TKT-006: the app starts in the gallery; pick a flower by its card. */
+const pick = (name: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name},`) }));
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -60,16 +66,24 @@ describe('TKT-002 AC-8: Canvas uses frameloop="demand"', () => {
 });
 
 describe('TKT-002 AC-4: explode slider and E key', () => {
-  it('loads Aster on start and shows its name', () => {
+  // TKT-006 (intentional change): no auto-selected Aster any more — the gallery comes first.
+  it('TKT-006 AC-2: starts in the gallery; picking Aster loads it and shows its name', () => {
     mockWebGL2(true);
     render(<App />);
+    expect(screen.getByRole('dialog', { name: 'Galeri bunga' })).toBeTruthy();
+    expect(useBloom.getState().flowerId).toBeNull();
+    pick('Aster');
     expect(useBloom.getState().flowerId).toBe('aster');
+    expect(screen.queryByRole('dialog', { name: 'Galeri bunga' })).toBeNull();
     expect(screen.getByText('Aster')).toBeTruthy();
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'g' })); });
+    expect(screen.getByRole('dialog', { name: 'Galeri bunga' })).toBeTruthy();
   });
 
   it('slider spans 0..1 and writes explode to the store', () => {
     mockWebGL2(true);
     render(<App />);
+    pick('Aster');
     const slider = screen.getByRole('slider', { name: /Explode/ }) as HTMLInputElement;
     expect(slider.min).toBe('0');
     expect(slider.max).toBe('1');
@@ -82,6 +96,7 @@ describe('TKT-002 AC-4: explode slider and E key', () => {
   it('pressing E on the window toggles explode 0 <-> 1 and updates the slider', () => {
     mockWebGL2(true);
     render(<App />);
+    pick('Aster');
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' })); });
     expect(useBloom.getState().explode).toBe(1);
     expect((screen.getByRole('slider', { name: /Explode/ }) as HTMLInputElement).value).toBe('1');
@@ -111,6 +126,7 @@ describe('TKT-003 AC-8: ? opens the shortcut overlay inside the app', () => {
   it('? toggles the dialog; 2 shows the step panel and the completion overlay', () => {
     mockWebGL2(true);
     render(<App />);
+    pick('Aster');
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' })); });
     expect(screen.getByRole('dialog', { name: 'Daftar shortcut' })).toBeTruthy();
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
@@ -121,17 +137,20 @@ describe('TKT-003 AC-8: ? opens the shortcut overlay inside the app', () => {
   });
 });
 
-describe('TKT-005 AC-8: saved progress at app start asks Lanjutkan / Mulai ulang', () => {
+// TKT-006 (intentional change): the dialog now appears when the flower is picked in the gallery.
+describe('TKT-005 AC-8: saved progress asks Lanjutkan / Mulai ulang when the flower is picked', () => {
   const bp = buildFlower(aster);
   const seed = (over: Record<string, unknown> = {}) => localStorage.setItem('brickbloom:v1:progress:aster', JSON.stringify({
     flowerId: 'aster', fingerprint: bp.fingerprint, placedIds: topoOrder(bp).slice(0, 5), explode: 0,
     updatedAt: '2026-12-01T07:00:00.000Z', ...over,
   }));
 
-  it('dialog on load; Lanjutkan restores 5 bricks in BUILD', () => {
+  it('dialog on pick; Lanjutkan restores 5 bricks in BUILD', () => {
     seed();
     mockWebGL2(true);
     render(<App />);
+    expect(screen.getByRole('button', { name: /^Aster,.*14%/ })).toBeTruthy();
+    pick('Aster');
     fireEvent.click(screen.getByRole('button', { name: 'Lanjutkan' }));
     expect(useBloom.getState().placed.size).toBe(5);
     expect(useBloom.getState().mode).toBe('BUILD');
@@ -140,6 +159,7 @@ describe('TKT-005 AC-8: saved progress at app start asks Lanjutkan / Mulai ulang
   it('no dialog without saved progress', () => {
     mockWebGL2(true);
     render(<App />);
+    pick('Aster');
     expect(screen.queryByRole('dialog', { name: 'Lanjutkan progres' })).toBeNull();
   });
 
@@ -147,6 +167,7 @@ describe('TKT-005 AC-8: saved progress at app start asks Lanjutkan / Mulai ulang
     seed({ fingerprint: 'old' });
     mockWebGL2(true);
     render(<App />);
+    pick('Aster');
     expect(screen.getByRole('status').textContent).toContain('Bunga ini diperbarui; sebagian progres disesuaikan');
     expect(screen.getByRole('dialog', { name: 'Lanjutkan progres' })).toBeTruthy();
   });

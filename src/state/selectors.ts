@@ -1,6 +1,8 @@
+import { buildFlower } from '../domain/generator/buildFlower';
 import { activeStep, topoOrder } from '../domain/graph';
 import { PARTS } from '../domain/parts';
-import type { Blueprint, ColorId, PartId, PlacedBrick } from '../domain/types';
+import { PRESETS } from '../domain/presets';
+import type { Blueprint, ColorId, FlowerId, PartId, PlacedBrick } from '../domain/types';
 import type { BloomState } from './store';
 
 const orderMemo = new WeakMap<Blueprint, string[]>();
@@ -127,3 +129,21 @@ export function trayItems(bp: Blueprint, placed: ReadonlySet<string>): TrayItem[
 
 /** OrbitControls are off while dragging (AFD §6.3). */
 export const orbitEnabled = (s: Pick<BloomState, 'drag'>) => s.drag === null;
+
+const presetMemo = new Map<FlowerId, Blueprint>();
+/** Blueprint of a preset, built once (gallery cards, prewarm). */
+export function presetBlueprint(id: FlowerId): Blueprint {
+  let bp = presetMemo.get(id);
+  if (!bp) {
+    bp = buildFlower(PRESETS[id]);
+    presetMemo.set(id, bp);
+  }
+  return bp;
+}
+
+/** FR-01 status: "Belum mulai" (nothing placed / no record), "x%" or "Selesai". */
+export function progressLabel(placedCount: number, total: number): string {
+  if (placedCount <= 0) return 'Belum mulai';
+  if (placedCount >= total) return 'Selesai';
+  return `${Math.max(1, Math.min(99, Math.round((100 * placedCount) / total)))}%`;
+}

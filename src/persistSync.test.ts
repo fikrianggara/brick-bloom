@@ -173,3 +173,25 @@ describe('TKT-005 AC-7: settings persisted under brickbloom:v1:settings', () => 
     expect(localStorage.getItem(SETTINGS_KEY)).toBeNull();
   });
 });
+
+describe('TKT-006 AC-2: opening the gallery writes pending progress first (fresh card status)', () => {
+  it('G flushes the debounced write immediately', () => {
+    stop = startPersistence();
+    S().selectFlower('aster');
+    S().setMode('BUILD');
+    S().removeAll();
+    expect(saved()).toBeNull(); // still debounced
+    S().openGallery();
+    expect(saved()?.placedIds).toEqual([]);
+  });
+});
+
+describe('TKT-006 AC-4: mute is persisted in settings', () => {
+  it('toggleMute() writes settings.muted', () => {
+    stop = startPersistence();
+    S().toggleMute();
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY)!)).toEqual({ muted: true, reducedMotion: null });
+    S().toggleMute();
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY)!).muted).toBe(false);
+  });
+});
