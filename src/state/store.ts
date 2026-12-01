@@ -14,6 +14,8 @@ export type Command =
   | { type: 'remove'; ids: string[] };
 
 export const HISTORY_CAP = 200;
+/** How long `H` marks the next target (FR-27). */
+export const HINT_MS = 1500;
 
 export interface BloomState {
   flowerId: FlowerId | null;
@@ -27,6 +29,10 @@ export interface BloomState {
   future: Command[];
   autoplay: boolean;
   settings: { muted: boolean; reducedMotion: boolean };
+  /** Shortcut overlay (`?`) open. */
+  helpOpen: boolean;
+  /** Brick id highlighted by `H`, cleared after HINT_MS. */
+  hintId: string | null;
   /** Incremented to ask the camera rig to return to `cameraHome`. */
   cameraResetNonce: number;
   selectFlower(id: FlowerId): void;
@@ -39,6 +45,8 @@ export interface BloomState {
   undo(): void;
   redo(): void;
   setAutoplay(on: boolean): void;
+  setHelpOpen(open: boolean): void;
+  showHint(): void;
   setExplode(f: number): void;
   toggleExplode(): void;
   resetCamera(): void;
@@ -64,6 +72,7 @@ function apply(bp: Blueprint, placed: ReadonlySet<string>, cmd: Command): Set<st
 const invert = (c: Command): Command => ({ type: c.type === 'place' ? 'remove' : 'place', ids: c.ids });
 
 export const useBloom = create<BloomState>()((set, get) => {
+  let hintSeq = 0;
   /** Run a new user command: closure-guarded, recorded (cap 200), redo cleared. */
   const run = (type: Command['type'], ids: string[]) => {
     const { blueprint, placed, history } = get();
@@ -87,6 +96,8 @@ export const useBloom = create<BloomState>()((set, get) => {
     future: [],
     autoplay: false,
     settings: { muted: false, reducedMotion: false },
+    helpOpen: false,
+    hintId: null,
     cameraResetNonce: 0,
     selectFlower(id) {
       const params = PRESETS[id];
@@ -97,7 +108,7 @@ export const useBloom = create<BloomState>()((set, get) => {
       // Opens complete in VIEW; BUILD then starts from the completion overlay ("Mulai rakit").
       set({
         flowerId: id, blueprint, placed: new Set(blueprint.bricks.map((b) => b.id)), mode: 'VIEW', explode: 0,
-        history: [], future: [], autoplay: false,
+        history: [], future: [], autoplay: false, hintId: null,
       });
     },
     setMode: (mode) => set((s) => ({ mode, autoplay: mode === 'BUILD' && s.autoplay })),
@@ -126,6 +137,15 @@ export const useBloom = create<BloomState>()((set, get) => {
       if (next) set({ placed: next, history: [...history, cmd!].slice(-HISTORY_CAP), future: future.slice(0, -1), autoplay: false });
     },
     setAutoplay: (on) => set({ autoplay: on }),
+    setHelpOpen: (helpOpen) => set({ helpOpen }),
+    showHint() {
+      const { blueprint, placed } = get();
+      const id = blueprint && nextTarget(blueprint, placed);
+      if (!id) return;
+      const seq = ++hintSeq;
+      set({ hintId: id });
+      setTimeout(() => { if (seq === hintSeq) set({ hintId: null }); }, HINT_MS);
+    },
     setExplode: (f) => set({ explode: clamp01(f) }),
     toggleExplode: () => set({ explode: get().explode >= 0.5 ? 0 : 1 }),
     resetCamera: () => set((s) => ({ cameraResetNonce: s.cameraResetNonce + 1 })),
