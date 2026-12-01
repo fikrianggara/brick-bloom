@@ -21,6 +21,8 @@ export interface GhostFrame extends GhostSpec {
   /** World position; null = not shown (cursor outside the canvas). */
   pos: Vec3 | null;
   snapped: boolean;
+  /** Slot whose rotation the ghost takes (snapped, else nearest candidate). */
+  refId: string | null;
   /** 0..1, multiplied into the ghost material opacity. */
   opacity: number;
 }
@@ -58,8 +60,8 @@ export function slotScreen(id: string): ScreenPoint | null {
 
 type Phase =
   | { kind: 'idle' }
-  | { kind: 'drag'; spec: GhostSpec; origin: ScreenPoint; cursor: ScreenPoint; pos: Vec3 | null; snapped: boolean; detach: () => void }
-  | { kind: 'cancel'; spec: GhostSpec; from: Vec3; to: Vec3; t0: number | null };
+  | { kind: 'drag'; spec: GhostSpec; origin: ScreenPoint; cursor: ScreenPoint; pos: Vec3 | null; snapped: boolean; refId: string | null; detach: () => void }
+  | { kind: 'cancel'; spec: GhostSpec; refId: string | null; from: Vec3; to: Vec3; t0: number | null };
 
 let phase: Phase = { kind: 'idle' };
 const listeners = new Set<() => void>();
@@ -113,6 +115,7 @@ function update() {
   const id = pickSlot(cursor, screenCands, radius);
   S().updateSnap(id);
   phase.snapped = id !== null;
+  phase.refId = id ?? nearest?.id ?? null;
   if (id) {
     phase.pos = cands.find((c) => c.id === id)!.world;
   } else if (inside(cursor, view.rect)) {
@@ -129,7 +132,7 @@ function update() {
 /** Ghost back toward the tray point, at the ghost's depth. */
 function startCancel() {
   if (phase.kind !== 'drag') return;
-  const { spec, pos, origin } = phase;
+  const { spec, pos, origin, refId } = phase;
   phase.detach();
   const view = viewProvider?.();
   if (!pos || !view) {
@@ -139,7 +142,7 @@ function startCancel() {
   const z = new Vector3(pos.x, pos.y, pos.z).project(view.camera).z;
   const t = new Vector3((origin.x - view.rect.left) / view.rect.width * 2 - 1, -((origin.y - view.rect.top) / view.rect.height) * 2 + 1, z)
     .unproject(view.camera);
-  setPhase({ kind: 'cancel', spec, from: pos, to: { x: t.x, y: t.y, z: t.z }, t0: null });
+  setPhase({ kind: 'cancel', spec, refId, from: pos, to: { x: t.x, y: t.y, z: t.z }, t0: null });
 }
 
 /** pointerdown on a tray item. Returns false (no drag) when the part has no candidates (AC-3). */
@@ -175,7 +178,7 @@ export function startDrag(partId: PartId, color: ColorId, clientX: number, clien
     window.removeEventListener('pointercancel', cancel);
   };
   const origin = { x: clientX, y: clientY };
-  setPhase({ kind: 'drag', spec: { partId, color }, origin, cursor: origin, pos: null, snapped: false, detach });
+  setPhase({ kind: 'drag', spec: { partId, color }, origin, cursor: origin, pos: null, snapped: false, refId: null, detach });
   update();
   return true;
 }
@@ -184,7 +187,7 @@ export function startDrag(partId: PartId, color: ColorId, clientX: number, clien
 export function ghostFrame(now: number): GhostFrame | null {
   if (phase.kind === 'drag') {
     update(); // the camera may have moved
-    return { ...phase.spec, pos: phase.pos, snapped: phase.snapped, opacity: 1 };
+    return { ...phase.spec, pos: phase.pos, snapped: phase.snapped, refId: phase.refId, opacity: 1 };
   }
   if (phase.kind === 'cancel') {
     if (phase.t0 === null) phase.t0 = now;
@@ -196,7 +199,7 @@ export function ghostFrame(now: number): GhostFrame | null {
     const k = 1 - (1 - t) * (1 - t); // power2.out
     const { from, to } = phase;
     const pos = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k, z: from.z + (to.z - from.z) * k };
-    return { ...phase.spec, pos, snapped: false, opacity: 1 - t };
+    return { ...phase.spec, pos, snapped: false, refId: phase.refId, opacity: 1 - t };
   }
   return null;
 }

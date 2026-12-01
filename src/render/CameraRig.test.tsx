@@ -50,3 +50,17 @@ describe('TKT-002 AC-8: OrbitControls zoom limits from bounds', () => {
     await r.unmount();
   });
 });
+
+describe('TKT-004 AC-5: OrbitControls are disabled while dragging', () => {
+  it('controls.enabled follows orbitEnabled', async () => {
+    useBloom.setState({ placed: new Set(), mode: 'BUILD', drag: null });
+    const r = await mount();
+    const controls = () => state.controls as unknown as { enabled: boolean };
+    expect(controls().enabled).toBe(true);
+    await act(async () => useBloom.getState().beginDrag('plate-4x4', 'terracotta'));
+    expect(controls().enabled).toBe(false);
+    await act(async () => useBloom.getState().cancelDrag());
+    expect(controls().enabled).toBe(true);
+    await r.unmount();
+  });
+});
