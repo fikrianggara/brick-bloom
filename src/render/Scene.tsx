@@ -2,6 +2,8 @@ import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useSyncExternalStore } from 'react';
 import { getDirector } from '../animation/director';
+import { isRemovable } from '../domain/graph';
+import { clickBrick } from '../interaction/disassemble';
 import { useBloom } from '../state/store';
 import { BrickMesh, type HoverInfo } from './BrickMesh';
 import { Ghost } from './Ghost';
@@ -22,14 +24,21 @@ function useAnimatingIds(): string[] {
 
 interface Props {
   onHover?: (h: HoverInfo | null) => void;
+  /** Brick under the pointer (outlined in DISASSEMBLE when removable). */
+  hoverId?: string | null;
 }
 
-/** Lights + placed (and still-animating) bricks + BUILD slot markers + drag ghost (TRD §4.3). Studio-like environment built locally (no HDR download). */
-export function Scene({ onHover }: Props) {
+/** Lights + placed (and still-animating) bricks + BUILD slot markers + drag ghost (TRD §4.3); DISASSEMBLE outline/click (AFD §5). Studio-like environment built locally (no HDR download). */
+export function Scene({ onHover, hoverId = null }: Props) {
   const blueprint = useBloom((s) => s.blueprint);
   const placed = useBloom((s) => s.placed);
   const explode = useBloom((s) => s.explode);
+  const disassemble = useBloom((s) => s.mode === 'DISASSEMBLE');
   const animating = useAnimatingIds();
+  const invalidate = useThree((s) => s.invalidate);
+  const outlineId = disassemble && blueprint && hoverId && isRemovable(blueprint, placed, hoverId) ? hoverId : null;
+  // Outlines builds its mesh imperatively: ask for a frame when the outline moves (frameloop="demand").
+  useEffect(() => { invalidate(); }, [outlineId, invalidate]);
   if (!blueprint) return null;
   const { min, max } = blueprint.bounds;
   const span = Math.max(max.x - min.x, max.z - min.z, max.y - min.y);
@@ -61,7 +70,12 @@ export function Scene({ onHover }: Props) {
       <ContactShadows position={[cx, min.y - 0.001, cz]} scale={span * 1.5} opacity={0.5} blur={2.4} far={span} />
       {blueprint.bricks
         .filter((b) => placed.has(b.id) || animating.includes(b.id))
-        .map((b) => <BrickMesh key={b.id} brick={b} explode={explode} bricks={blueprint.bricks} onHover={onHover} />)}
+        .map((b) => (
+          <BrickMesh
+            key={b.id} brick={b} explode={explode} bricks={blueprint.bricks} onHover={onHover}
+            onPick={disassemble ? clickBrick : undefined} outlined={b.id === outlineId}
+          />
+        ))}
       <SlotMarkers />
       <Ghost />
     </>

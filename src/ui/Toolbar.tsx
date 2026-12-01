@@ -3,8 +3,7 @@ import { useBloom, type Mode } from '../state/store';
 const MODES: Array<{ mode: Mode; key: string; label: string; ready: boolean }> = [
   { mode: 'VIEW', key: '1', label: 'Lihat', ready: true },
   { mode: 'BUILD', key: '2', label: 'Rakit', ready: true },
-  // DISASSEMBLE UI arrives in TKT-005 (key 3 already switches the store mode).
-  { mode: 'DISASSEMBLE', key: '3', label: 'Bongkar', ready: false },
+  { mode: 'DISASSEMBLE', key: '3', label: 'Bongkar', ready: true },
 ];
 
 export function Toolbar({ name, mode }: { name: string | null; mode: Mode }) {

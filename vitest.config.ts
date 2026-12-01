@@ -10,10 +10,11 @@ export default mergeConfig(
       exclude: ['tests/e2e/**', 'node_modules/**', 'dist/**'],
       coverage: {
         provider: 'v8',
-        include: ['src/domain/**/*.ts'],
-        exclude: ['src/domain/**/*.test.ts', 'src/domain/test-utils.ts'],
+        include: ['src/domain/**/*.ts', 'src/persistence/**/*.ts'],
+        exclude: ['src/**/*.test.ts', 'src/domain/test-utils.ts'],
         thresholds: {
           'src/domain/**': { lines: 90 },
+          'src/persistence/**': { lines: 90 },
         },
       },
     },

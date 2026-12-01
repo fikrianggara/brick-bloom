@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { explodedPos } from '../domain/explode';
 import type { Vec3 } from '../domain/types';
 import { useBloom } from '../state/store';
@@ -134,7 +134,7 @@ describe('TKT-003 AC-6: animation director', () => {
     expect(prefersReducedMotion()).toBe(false); // no matchMedia in node
     useBloom.setState({ settings: { muted: false, reducedMotion: true } });
     expect(prefersReducedMotion()).toBe(true);
-    useBloom.setState({ settings: { muted: false, reducedMotion: false } });
+    useBloom.setState({ settings: { muted: false, reducedMotion: null } });
   });
 
   it('selecting a flower does not animate and clears running animations', () => {
@@ -200,5 +200,35 @@ describe('TKT-004 AC-4: a drop seats the brick from the ghost position (150 ms b
     const ts = tweensOf(tls[0]!, 'base-01', d);
     expect(ts).toHaveLength(1);
     expect(ts[0]!.vars).toMatchObject({ duration: 0.12, ease: 'none', opacity: 1 });
+  });
+});
+
+describe('TKT-005 AC-7: reducedMotion null follows prefers-reduced-motion; true/false override', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    useBloom.setState({ settings: { muted: false, reducedMotion: null } });
+  });
+
+  it.each([
+    [null, true, true],
+    [null, false, false],
+    [false, true, false],
+    [true, false, true],
+  ] as const)('settings.reducedMotion=%s, OS reduce=%s ⇒ %s', async (setting, os, expected) => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: os && q === '(prefers-reduced-motion: reduce)' }));
+    useBloom.setState({ settings: { muted: false, reducedMotion: setting } });
+    const { prefersReducedMotion } = await import('./director');
+    expect(prefersReducedMotion()).toBe(expected);
+  });
+});
+
+describe('TKT-005 AC-8: restoring saved progress is not animated', () => {
+  it('resume() swaps placed without a timeline', () => {
+    S().selectFlower('aster');
+    S().offerResume({ placedIds: ['base-01', 'stem-01'], explode: 0 });
+    S().resume();
+    expect(S().placed.size).toBe(2);
+    expect(tls).toHaveLength(0);
+    expect(d.ids()).toEqual([]);
   });
 });

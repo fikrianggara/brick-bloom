@@ -54,12 +54,11 @@ const S = () => useBloom.getState();
 describe('TKT-003 AC-4: shortcut table per TRD §4.4', () => {
   afterEach(() => { vi.useRealTimers(); });
 
-  it('one table with key caps, Indonesian labels and modes; D/G/M are not wired yet', () => {
+  it('one table with key caps, Indonesian labels and modes; G/M are not wired yet (D joined in TKT-005)', () => {
     const keys = SHORTCUTS.flatMap((s) => s.keys);
-    for (const k of ['1', '2', '3', 'Space', '→', 'Shift+Space', 'Backspace', '←', 'Ctrl/Cmd+Z', 'Ctrl/Cmd+Shift+Z', 'A', 'E', 'H', 'R', 'Esc', '?']) {
+    for (const k of ['1', '2', '3', 'Space', '→', 'Shift+Space', 'Backspace', '←', 'Ctrl/Cmd+Z', 'Ctrl/Cmd+Shift+Z', 'A', 'E', 'H', 'R', 'Esc', '?', 'D']) {
       expect(keys).toContain(k);
     }
-    expect(keys).not.toContain('D');
     expect(keys).not.toContain('G');
     expect(keys).not.toContain('M');
     const byKey = (k: string) => SHORTCUTS.find((s) => s.keys.includes(k))!;

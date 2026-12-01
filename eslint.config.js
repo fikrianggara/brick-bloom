@@ -59,6 +59,31 @@ export default tseslint.config(
     },
   },
   {
+    // Persistence layer: domain/ only (SYSTEM_ARCHITECTURE §2).
+    files: ['src/persistence/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            { name: 'three', message: 'src/persistence may import domain/ only.' },
+            { name: 'react', message: 'src/persistence may import domain/ only.' },
+            { name: 'react-dom', message: 'src/persistence may import domain/ only.' },
+            { name: 'zustand', message: 'src/persistence may import domain/ only.' },
+            { name: 'gsap', message: 'src/persistence may import domain/ only.' },
+          ],
+          patterns: [
+            { group: ['three/*', 'react/*', 'react-dom/*', '@react-three/*'], message: 'src/persistence may import domain/ only.' },
+            {
+              group: ['**/state/**', '**/render/**', '**/ui/**', '**/animation/**', '**/interaction/**'],
+              message: 'src/persistence may import domain/ only.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // animation/ and interaction/ must not reach into ui/ (SYSTEM_ARCHITECTURE §2).
     files: ['src/animation/**/*.{ts,tsx}', 'src/interaction/**/*.{ts,tsx}'],
     rules: {
