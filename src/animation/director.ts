@@ -36,9 +36,10 @@ export interface Director {
   dispose(): void;
 }
 
-/** settings.reducedMotion forces it on; otherwise the OS preference (FR-44). */
+/** settings.reducedMotion true/false overrides; null follows the OS preference (FR-44, DBD §3.6). */
 export function prefersReducedMotion(): boolean {
-  if (useBloom.getState().settings.reducedMotion) return true;
+  const setting = useBloom.getState().settings.reducedMotion;
+  if (setting !== null) return setting;
   return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }
 
@@ -113,7 +114,8 @@ export function createDirector({
     prev = s;
     if (s.placed === before.placed) return;
     const bp = s.blueprint;
-    if (!bp || bp !== before.blueprint) {
+    // New flower, or saved progress restored (FR-02): not a user edit, no animation.
+    if (!bp || bp !== before.blueprint || (before.resumeOffer && !s.resumeOffer)) {
       finishActive();
       return;
     }

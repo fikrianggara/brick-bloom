@@ -25,6 +25,12 @@ export interface DragState {
 /** Origin hint for the director: this placement came from a drop at `from` (short seat, TRD §4.5). */
 export interface DropOrigin { id: string; from: Vec3 }
 
+/** Saved progress offered on flower selection (FR-02). */
+export interface ResumeOffer { placedIds: string[]; explode: number }
+
+/** DBD §3.6: `reducedMotion: null` follows prefers-reduced-motion; true/false override it. */
+export interface Settings { muted: boolean; reducedMotion: boolean | null }
+
 export const HISTORY_CAP = 200;
 /** How long `H` marks the next target (FR-27). */
 export const HINT_MS = 1500;
@@ -40,7 +46,11 @@ export interface BloomState {
   history: Command[];
   future: Command[];
   autoplay: boolean;
-  settings: { muted: boolean; reducedMotion: boolean };
+  settings: Settings;
+  /** Pending "Lanjutkan / Mulai ulang" choice; null when none. */
+  resumeOffer: ResumeOffer | null;
+  /** One transient message; `seq` changes on every show. */
+  toast: { text: string; seq: number } | null;
   /** Shortcut overlay (`?`) open. */
   helpOpen: boolean;
   /** Brick id highlighted by `H`, cleared after HINT_MS. */
@@ -51,6 +61,13 @@ export interface BloomState {
   /** Set together with `placed` by a successful drop. */
   lastDrop: DropOrigin | null;
   selectFlower(id: FlowerId): void;
+  offerResume(o: ResumeOffer): void;
+  /** Apply the offer: placed + explode restored, BUILD, empty history. */
+  resume(): void;
+  dismissResume(): void;
+  setSettings(patch: Partial<Settings>): void;
+  showToast(text: string): void;
+  dismissToast(): void;
   setMode(m: Mode): void;
   place(ids: string[]): void;
   remove(ids: string[]): void;
@@ -116,7 +133,9 @@ export const useBloom = create<BloomState>()((set, get) => {
     history: [],
     future: [],
     autoplay: false,
-    settings: { muted: false, reducedMotion: false },
+    settings: { muted: false, reducedMotion: null },
+    resumeOffer: null,
+    toast: null,
     helpOpen: false,
     hintId: null,
     cameraResetNonce: 0,
@@ -131,9 +150,27 @@ export const useBloom = create<BloomState>()((set, get) => {
       // Opens complete in VIEW; BUILD then starts from the completion overlay ("Mulai rakit").
       set({
         flowerId: id, blueprint, placed: new Set(blueprint.bricks.map((b) => b.id)), mode: 'VIEW', explode: 0,
+        history: [], future: [], autoplay: false, hintId: null, drag: null, lastDrop: null, resumeOffer: null,
+      });
+    },
+    offerResume: (resumeOffer) => set({ resumeOffer }),
+    resume() {
+      const { blueprint, resumeOffer } = get();
+      if (!blueprint || !resumeOffer) return;
+      const placed = new Set(resumeOffer.placedIds);
+      if (!isClosed(blueprint, placed)) {
+        set({ resumeOffer: null });
+        return;
+      }
+      set({
+        placed, explode: clamp01(resumeOffer.explode), mode: 'BUILD', resumeOffer: null,
         history: [], future: [], autoplay: false, hintId: null, drag: null, lastDrop: null,
       });
     },
+    dismissResume: () => set({ resumeOffer: null }),
+    setSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
+    showToast: (text) => set((s) => ({ toast: { text, seq: (s.toast?.seq ?? 0) + 1 } })),
+    dismissToast: () => set({ toast: null }),
     setMode: (mode) => set((s) => ({ mode, autoplay: mode === 'BUILD' && s.autoplay, drag: mode === 'BUILD' ? s.drag : null })),
     place: (ids) => run('place', ids),
     remove: (ids) => run('remove', ids),
