@@ -53,6 +53,10 @@ export interface BloomState {
   toast: { text: string; seq: number } | null;
   /** Shortcut overlay (`?`) open. */
   helpOpen: boolean;
+  /** Gallery (AFD §6.1 GALLERY) shown over the app; the app starts here. */
+  galleryOpen: boolean;
+  /** Settings popover (⚙) open. */
+  settingsOpen: boolean;
   /** Brick id highlighted by `H`, cleared after HINT_MS. */
   hintId: string | null;
   /** Incremented to ask the camera rig to return to `cameraHome`. */
@@ -78,6 +82,12 @@ export interface BloomState {
   redo(): void;
   setAutoplay(on: boolean): void;
   setHelpOpen(open: boolean): void;
+  /** G (FR-03): stops autoplay/drag; the director finishes running animations. */
+  openGallery(): void;
+  /** Back to the loaded flower; no-op without one. */
+  closeGallery(): void;
+  setSettingsOpen(open: boolean): void;
+  toggleMute(): void;
   showHint(): void;
   setExplode(f: number): void;
   toggleExplode(): void;
@@ -137,6 +147,8 @@ export const useBloom = create<BloomState>()((set, get) => {
     resumeOffer: null,
     toast: null,
     helpOpen: false,
+    galleryOpen: true,
+    settingsOpen: false,
     hintId: null,
     cameraResetNonce: 0,
     drag: null,
@@ -151,6 +163,7 @@ export const useBloom = create<BloomState>()((set, get) => {
       set({
         flowerId: id, blueprint, placed: new Set(blueprint.bricks.map((b) => b.id)), mode: 'VIEW', explode: 0,
         history: [], future: [], autoplay: false, hintId: null, drag: null, lastDrop: null, resumeOffer: null,
+        galleryOpen: false,
       });
     },
     offerResume: (resumeOffer) => set({ resumeOffer }),
@@ -198,6 +211,10 @@ export const useBloom = create<BloomState>()((set, get) => {
     },
     setAutoplay: (on) => set({ autoplay: on }),
     setHelpOpen: (helpOpen) => set({ helpOpen }),
+    openGallery: () => set({ galleryOpen: true, autoplay: false, drag: null, helpOpen: false, settingsOpen: false, hintId: null }),
+    closeGallery: () => { if (get().blueprint) set({ galleryOpen: false }); },
+    setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+    toggleMute: () => set((s) => ({ settings: { ...s.settings, muted: !s.settings.muted } })),
     showHint() {
       const { blueprint, placed } = get();
       const id = blueprint && nextTarget(blueprint, placed);

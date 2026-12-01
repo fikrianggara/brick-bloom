@@ -24,7 +24,17 @@ export interface Shortcut {
 
 const s = () => useBloom.getState();
 
-/** The single shortcut table (TRD §4.4); also rendered by the `?` overlay. G/M join in TKT-006. */
+/** Esc closes the topmost overlay (help, settings, then the gallery when a flower is loaded). */
+function escape() {
+  const st = s();
+  st.cancelDrag();
+  st.setAutoplay(false);
+  if (st.helpOpen) st.setHelpOpen(false);
+  else if (st.settingsOpen) st.setSettingsOpen(false);
+  else if (st.galleryOpen) st.closeGallery();
+}
+
+/** The single shortcut table (TRD §4.4); also rendered by the `?` overlay. */
 export const SHORTCUTS: readonly Shortcut[] = [
   { keys: ['1'], label: 'Mode lihat', modes: ALL, combos: [{ key: '1' }], run: () => s().setMode('VIEW') },
   { keys: ['2'], label: 'Mode rakit', modes: ALL, combos: [{ key: '2' }], run: () => s().setMode('BUILD') },
@@ -52,8 +62,13 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { keys: ['H'], label: 'Petunjuk slot berikutnya', modes: ['BUILD'], hint: 'petunjuk', combos: [{ key: 'h' }], run: () => s().showHint() },
   { keys: ['R'], label: 'Reset kamera', modes: ALL, hint: 'reset kamera', combos: [{ key: 'r' }], run: () => s().resetCamera() },
   {
+    keys: ['G'], label: 'Galeri', modes: ALL, hint: 'galeri', combos: [{ key: 'g' }],
+    run: () => (s().galleryOpen ? s().closeGallery() : s().openGallery()),
+  },
+  { keys: ['M'], label: 'Suara (bisu/aktif)', modes: ALL, combos: [{ key: 'm' }], run: () => s().toggleMute() },
+  {
     keys: ['Esc'], label: 'Batalkan drag / hentikan otomatis / tutup overlay', modes: ALL, combos: [{ key: 'escape' }],
-    run: () => { s().cancelDrag(); s().setHelpOpen(false); s().setAutoplay(false); },
+    run: escape,
   },
   { keys: ['?'], label: 'Daftar shortcut', modes: ALL, hint: 'bantuan', combos: [{ key: '?' }], run: () => s().setHelpOpen(!s().helpOpen) },
 ];
@@ -71,6 +86,21 @@ function matches(c: Combo, e: KeyboardEvent, key: string): boolean {
   return c.shift === undefined || c.shift === e.shiftKey;
 }
 
+const keyOf = (r: Shortcut) => r.keys[0];
+
+/**
+ * TKT-006 polish b: a modal (resume dialog, settings popover) leaves only Esc; the help overlay
+ * also lets `?` close it; the gallery allows only G, M, ? and Esc.
+ */
+function allowedNow(row: Shortcut, st: ReturnType<typeof s>): boolean {
+  const k = keyOf(row);
+  if (k === 'Esc') return true;
+  if (st.resumeOffer || st.settingsOpen) return false;
+  if (st.helpOpen) return k === '?';
+  if (st.galleryOpen) return k === 'G' || k === 'M' || k === '?';
+  return true;
+}
+
 let lastPlace = -Infinity;
 
 /** Test hook: forget the Space/→ rate-limit window. */
@@ -84,9 +114,9 @@ export function handleKeyDown(e: KeyboardEvent): boolean {
   if (e.altKey || isTyping(e.target)) return false;
   // A focused slider keeps its arrow keys.
   if (key.startsWith('arrow') && e.target instanceof HTMLInputElement && e.target.type === 'range') return false;
-  const mode = useBloom.getState().mode;
-  const row = SHORTCUTS.find((r) => r.modes.includes(mode) && r.combos.some((c) => matches(c, e, key)));
-  if (!row) return false;
+  const st = useBloom.getState();
+  const row = SHORTCUTS.find((r) => r.modes.includes(st.mode) && r.combos.some((c) => matches(c, e, key)));
+  if (!row || !allowedNow(row, st)) return false;
   if (row.rateLimited) {
     const now = Date.now();
     if (now - lastPlace < PLACE_RATE_MS) return true; // swallowed: no queue, no page scroll
