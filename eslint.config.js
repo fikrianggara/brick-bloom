@@ -38,4 +38,24 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // State layer: domain + zustand only (SYSTEM_ARCHITECTURE §2).
+    files: ['src/state/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            { name: 'three', message: 'src/state must not import three.' },
+            { name: 'react', message: 'src/state must not import react.' },
+            { name: 'react-dom', message: 'src/state must not import react-dom.' },
+          ],
+          patterns: [
+            { group: ['three/*', 'react/*', 'react-dom/*', '@react-three/*'], message: 'src/state must not import three/react.' },
+            { group: ['**/render/**', '**/ui/**'], message: 'src/state must not import render/ or ui/.' },
+          ],
+        },
+      ],
+    },
+  },
 );
