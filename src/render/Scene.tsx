@@ -37,6 +37,8 @@ export function Scene({ onHover }: Props) {
         shadow-camera-far={span * 4}
         shadow-bias={-0.0005}
       />
+      {/* Soft fill from the opposite side so the shadowed side of the stem keeps some form. */}
+      <directionalLight intensity={0.45} position={[cx - span * 0.8, max.y * 0.6, cz - span * 0.6]} />
       <ContactShadows position={[cx, min.y - 0.001, cz]} scale={span * 1.5} opacity={0.5} blur={2.4} far={span} />
       {blueprint.bricks
         .filter((b) => placed.has(b.id))
