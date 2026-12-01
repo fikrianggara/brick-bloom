@@ -11,7 +11,7 @@ export default mergeConfig(
       coverage: {
         provider: 'v8',
         include: ['src/domain/**/*.ts'],
-        exclude: ['src/domain/**/*.test.ts'],
+        exclude: ['src/domain/**/*.test.ts', 'src/domain/test-utils.ts'],
         thresholds: {
           'src/domain/**': { lines: 90 },
         },
