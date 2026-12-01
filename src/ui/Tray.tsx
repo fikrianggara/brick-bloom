@@ -8,6 +8,7 @@ import { useBloom } from '../state/store';
 
 export const TIP_NOT_NEEDED = 'Belum dibutuhkan di langkah ini';
 const TIP_BLOCKED = 'Pasang penopangnya dulu';
+export const TIP_DONE = 'Semua sudah terpasang';
 
 /** Tray along the bottom in BUILD (FR-21, AFD §8): drag a part of the active step onto its slot. */
 export function Tray({ thumbnail = defaultThumbnail }: { thumbnail?: ThumbRenderer }) {
@@ -25,8 +26,8 @@ export function Tray({ thumbnail = defaultThumbnail }: { thumbnail?: ThumbRender
 }
 
 function TrayButton({ item, src }: { item: TrayItem; src: string | null }) {
-  const { partId, color, remaining, enabled } = item;
-  const tip = enabled ? null : remaining === 0 ? TIP_NOT_NEEDED : TIP_BLOCKED;
+  const { partId, color, remaining, later, enabled } = item;
+  const tip = enabled ? null : remaining > 0 ? TIP_BLOCKED : later > 0 ? TIP_NOT_NEEDED : TIP_DONE;
   const down = (e: PointerEvent) => {
     if (!enabled || e.button > 0) return;
     e.preventDefault(); // no text selection / focus steal while dragging
@@ -46,7 +47,9 @@ function TrayButton({ item, src }: { item: TrayItem; src: string | null }) {
       <span className="tray-label">
         <span>{PARTS[partId].label}</span> <span className="muted">{COLORS[color].label}</span>
       </span>
-      <span className="tray-count">×{remaining}</span>
+      {remaining > 0 || later === 0
+        ? <span className={remaining > 0 ? 'tray-count' : 'tray-count done'}>×{remaining}</span>
+        : <span className="tray-count later">nanti ×{later}</span>}
     </button>
   );
 }

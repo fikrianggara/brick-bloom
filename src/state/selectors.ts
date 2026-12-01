@@ -98,6 +98,8 @@ export interface TrayItem {
   color: ColorId;
   /** Unplaced bricks of this (part, color) in the active step. */
   remaining: number;
+  /** Unplaced bricks of this (part, color) in later steps (tray shows "nanti", TKT-006). */
+  later: number;
   /** A drag can start (at least one candidate). */
   enabled: boolean;
 }
@@ -105,6 +107,7 @@ export interface TrayItem {
 /** Tray (FR-21): every distinct (part, color) of the flower in build order; only active-step ones are draggable. */
 export function trayItems(bp: Blueprint, placed: ReadonlySet<string>): TrayItem[] {
   const remaining = activeStepRemaining(bp, placed);
+  const step = activeStep(bp, placed);
   const seen = new Set<string>();
   const out: TrayItem[] = [];
   for (const id of order(bp)) {
@@ -115,6 +118,7 @@ export function trayItems(bp: Blueprint, placed: ReadonlySet<string>): TrayItem[
     out.push({
       partId, color,
       remaining: remaining.filter((b) => b.partId === partId && b.color === color).length,
+      later: step === null ? 0 : bp.bricks.filter((b) => b.step > step && b.partId === partId && b.color === color && !placed.has(b.id)).length,
       enabled: dragCandidates(bp, placed, partId, color).length > 0,
     });
   }

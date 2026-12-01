@@ -58,7 +58,10 @@ describe('TKT-004 AC-3: beginDrag fills candidates = unplaced active-step bricks
     ]);
     const active = items.filter((i) => i.remaining > 0).map((i) => [i.partId, i.remaining, i.enabled]);
     expect(active).toEqual([['round-brick-1x1', 1, true], ['leaf-1x4', 1, true]]);
-    expect(items.find((i) => i.partId === 'petal-1x2')).toMatchObject({ remaining: 0, enabled: false });
+    expect(items.find((i) => i.partId === 'petal-1x2')).toMatchObject({ remaining: 0, later: 12, enabled: false });
+    // TKT-006 polish a: `later` = unplaced bricks of this part + color in later steps
+    expect(items.find((i) => i.partId === 'plate-4x4')).toMatchObject({ remaining: 0, later: 0 });
+    expect(items.find((i) => i.partId === 'round-brick-1x1')).toMatchObject({ remaining: 1, later: 5 });
   });
 });
 
