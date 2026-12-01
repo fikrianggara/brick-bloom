@@ -58,4 +58,14 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // animation/ and interaction/ must not reach into ui/ (SYSTEM_ARCHITECTURE §2).
+    files: ['src/animation/**/*.{ts,tsx}', 'src/interaction/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ group: ['**/ui/**'], message: 'animation/ and interaction/ must not import ui/.' }] },
+      ],
+    },
+  },
 );

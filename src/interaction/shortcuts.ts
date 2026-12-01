@@ -18,6 +18,8 @@ export interface Shortcut {
   run(): void;
   /** Auto-repeat allowed, rate-limited to PLACE_RATE_MS. */
   rateLimited?: boolean;
+  /** Short text for the hint bar (shown with keys[0]); rows without it stay out of the bar. */
+  hint?: string;
 }
 
 const s = () => useBloom.getState();
@@ -28,15 +30,15 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { keys: ['2'], label: 'Mode rakit', modes: ALL, combos: [{ key: '2' }], run: () => s().setMode('BUILD') },
   { keys: ['3'], label: 'Mode bongkar', modes: ALL, combos: [{ key: '3' }], run: () => s().setMode('DISASSEMBLE') },
   {
-    keys: ['Space', '→'], label: 'Pasang brick berikutnya', modes: ['BUILD'], rateLimited: true,
+    keys: ['Space', '→'], label: 'Pasang brick berikutnya', modes: ['BUILD'], rateLimited: true, hint: 'pasang',
     combos: [{ key: ' ', shift: false }, { key: 'arrowright', shift: false }], run: () => s().placeNext(),
   },
   {
-    keys: ['Shift+Space'], label: 'Selesaikan langkah', modes: ['BUILD'],
+    keys: ['Shift+Space'], label: 'Selesaikan langkah', modes: ['BUILD'], hint: 'langkah',
     combos: [{ key: ' ', shift: true }], run: () => s().completeStep(),
   },
   {
-    keys: ['Backspace', '←', 'Ctrl/Cmd+Z'], label: 'Urungkan', modes: EDIT,
+    keys: ['←', 'Backspace', 'Ctrl/Cmd+Z'], label: 'Urungkan', modes: EDIT, hint: 'undo',
     combos: [{ key: 'backspace' }, { key: 'arrowleft', shift: false }, { key: 'z', mod: true, shift: false }],
     run: () => s().undo(),
   },
@@ -44,15 +46,15 @@ export const SHORTCUTS: readonly Shortcut[] = [
     keys: ['Ctrl/Cmd+Shift+Z'], label: 'Ulangi', modes: EDIT,
     combos: [{ key: 'z', mod: true, shift: true }], run: () => s().redo(),
   },
-  { keys: ['A'], label: 'Rakit otomatis (mulai/berhenti)', modes: ['BUILD'], combos: [{ key: 'a' }], run: () => s().setAutoplay(!s().autoplay) },
-  { keys: ['E'], label: 'Explode', modes: ALL, combos: [{ key: 'e' }], run: () => s().toggleExplode() },
-  { keys: ['H'], label: 'Petunjuk slot berikutnya', modes: ['BUILD'], combos: [{ key: 'h' }], run: () => s().showHint() },
-  { keys: ['R'], label: 'Reset kamera', modes: ALL, combos: [{ key: 'r' }], run: () => s().resetCamera() },
+  { keys: ['A'], label: 'Rakit otomatis (mulai/berhenti)', modes: ['BUILD'], hint: 'auto', combos: [{ key: 'a' }], run: () => s().setAutoplay(!s().autoplay) },
+  { keys: ['E'], label: 'Explode', modes: ALL, hint: 'explode', combos: [{ key: 'e' }], run: () => s().toggleExplode() },
+  { keys: ['H'], label: 'Petunjuk slot berikutnya', modes: ['BUILD'], hint: 'petunjuk', combos: [{ key: 'h' }], run: () => s().showHint() },
+  { keys: ['R'], label: 'Reset kamera', modes: ALL, hint: 'reset kamera', combos: [{ key: 'r' }], run: () => s().resetCamera() },
   {
     keys: ['Esc'], label: 'Hentikan otomatis / tutup overlay', modes: ALL, combos: [{ key: 'escape' }],
     run: () => { s().setHelpOpen(false); s().setAutoplay(false); },
   },
-  { keys: ['?'], label: 'Daftar shortcut', modes: ALL, combos: [{ key: '?' }], run: () => s().setHelpOpen(!s().helpOpen) },
+  { keys: ['?'], label: 'Daftar shortcut', modes: ALL, hint: 'bantuan', combos: [{ key: '?' }], run: () => s().setHelpOpen(!s().helpOpen) },
 ];
 
 const NON_TEXT_INPUTS = new Set(['range', 'checkbox', 'radio', 'button']);

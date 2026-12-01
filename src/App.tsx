@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react';
+import { startDirector } from './animation/director';
+import { startAutoplay } from './interaction/autoplay';
 import { handleKeyDown } from './interaction/shortcuts';
 import { Stage, type HoverInfo } from './render/Stage';
 import { hasWebGL2 } from './render/webgl';
 import { useBloom } from './state/store';
+import { CompletionOverlay } from './ui/CompletionOverlay';
 import { ExplodeSlider } from './ui/ExplodeSlider';
+import { HelpOverlay } from './ui/HelpOverlay';
+import { HintBar } from './ui/HintBar';
 import { HoverTooltip } from './ui/HoverTooltip';
+import { StepPanel } from './ui/StepPanel';
 import { Toolbar } from './ui/Toolbar';
 import { WebGLFallback } from './ui/WebGLFallback';
 
@@ -23,6 +29,12 @@ function Viewer() {
   }, []);
 
   useEffect(() => {
+    const stopDirector = startDirector();
+    const stopAutoplay = startAutoplay();
+    return () => { stopAutoplay(); stopDirector(); };
+  }, []);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (handleKeyDown(e)) e.preventDefault(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -31,16 +43,17 @@ function Viewer() {
   return (
     <div className="app">
       <Toolbar name={blueprint?.name ?? null} mode={mode} />
-      <main className="stage" onPointerLeave={() => setHover(null)}>
-        <Stage onHover={setHover} />
-        <ExplodeSlider />
-      </main>
-      <footer className="hints">
-        <span><kbd>E</kbd> explode</span>
-        <span><kbd>R</kbd> reset kamera</span>
-        <span>Seret untuk memutar · gulir untuk zoom</span>
-      </footer>
+      <div className="workspace">
+        <StepPanel />
+        <main className="stage" onPointerLeave={() => setHover(null)}>
+          <Stage onHover={setHover} />
+          <ExplodeSlider />
+          <CompletionOverlay />
+        </main>
+      </div>
+      <HintBar />
       <HoverTooltip hover={hover} />
+      <HelpOverlay />
     </div>
   );
 }
