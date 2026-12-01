@@ -26,20 +26,42 @@ describe('TKT-002 AC-5: cameraHome frames the flower (assembled and fully explod
     }
   });
 
-  it.each([16 / 9, 4 / 3, 9 / 16])('all 8 corners of assembled and exploded bounds project inside NDC [-1,1] (aspect %f)', (aspect) => {
-    const cam = new PerspectiveCamera(CAMERA_FOV, aspect, 0.1, 500);
-    applyView(cam, computeCameraHome(bp, aspect));
-    for (const c of [...corners(bp.bounds), ...corners(explodedBounds(bp.bricks))]) {
-      const p = c.project(cam);
-      expect(Math.abs(p.x)).toBeLessThanOrEqual(1);
-      expect(Math.abs(p.y)).toBeLessThanOrEqual(1);
-      expect(p.z).toBeLessThan(1);
+  // TKT-006 polish e (intentional change): home frames the bounds at the current explode factor —
+  // tight on the assembled flower at 0, the exploded one at 1 — instead of always reserving room for f = 1.
+  it.each([16 / 9, 4 / 3, 9 / 16])('explode 0 frames the assembled bounds and explode 1 the exploded bounds inside NDC (aspect %f)', (aspect) => {
+    for (const [f, bounds] of [[0, bp.bounds], [1, explodedBounds(bp.bricks)]] as const) {
+      const cam = new PerspectiveCamera(CAMERA_FOV, aspect, 0.1, 500);
+      applyView(cam, computeCameraHome(bp, aspect, f));
+      for (const c of corners(bounds)) {
+        const p = c.project(cam);
+        expect(Math.abs(p.x)).toBeLessThanOrEqual(1);
+        expect(Math.abs(p.y)).toBeLessThanOrEqual(1);
+        expect(p.z).toBeLessThan(1);
+      }
     }
   });
 
-  it('looks at the view-bounds center along the blueprint direction, 25–35° above horizontal', () => {
+  it('TKT-006 polish e: explode 0 is tight (assembled bounds reach ≥ 85% of the frame) and closer than explode 1', () => {
+    const cam = new PerspectiveCamera(CAMERA_FOV, 16 / 9, 0.1, 500);
+    const home0 = computeCameraHome(bp, 16 / 9, 0);
+    applyView(cam, home0);
+    const reach = Math.max(...corners(bp.bounds).map((c) => { const p = c.project(cam); return Math.max(Math.abs(p.x), Math.abs(p.y)); }));
+    expect(reach).toBeGreaterThanOrEqual(0.85);
+    const dist = (v: { position: { x: number; y: number; z: number }; target: { x: number; y: number; z: number } }) =>
+      Math.hypot(v.position.x - v.target.x, v.position.y - v.target.y, v.position.z - v.target.z);
+    expect(dist(home0)).toBeLessThan(dist(computeCameraHome(bp, 16 / 9, 1)));
+  });
+
+  it('TKT-006 polish e: a given view direction is kept (reframing while exploding keeps the orbit angle)', () => {
+    const dir = { x: -1, y: 0.5, z: 0.2 };
+    const home = computeCameraHome(bp, 16 / 9, 0.5, CAMERA_FOV, dir);
+    const d = new Vector3(home.position.x - home.target.x, home.position.y - home.target.y, home.position.z - home.target.z).normalize();
+    expect(d.distanceTo(new Vector3(dir.x, dir.y, dir.z).normalize())).toBeLessThan(1e-9);
+  });
+
+  it('looks at the assembled-bounds center along the blueprint direction, 25–35° above horizontal', () => {
     const home = computeCameraHome(bp, 16 / 9);
-    const vb = viewBounds(bp);
+    const vb = bp.bounds;
     expect(home.target.y).toBeCloseTo((vb.min.y + vb.max.y) / 2);
     const t = new Vector3(home.target.x, home.target.y, home.target.z);
     const d = new Vector3(home.position.x, home.position.y, home.position.z).sub(t).normalize();
@@ -61,10 +83,11 @@ describe('TKT-002 AC-5: cameraHome frames the flower (assembled and fully explod
 });
 
 describe('TKT-002 AC-8: OrbitControls distance limits derived from bounds', () => {
+  // TKT-006 polish e: minDistance comes from the assembled bounds so the tight home is reachable.
   it('min/max distance scale with the bounds radius and bracket the home distance', () => {
     const vb = viewBounds(bp);
-    const { minDistance, maxDistance } = orbitLimits(vb);
-    expect(minDistance).toBeCloseTo(radius(vb));
+    const { minDistance, maxDistance } = orbitLimits(bp);
+    expect(minDistance).toBeCloseTo(radius(bp.bounds));
     expect(maxDistance).toBeCloseTo(4 * radius(vb));
     const home = computeCameraHome(bp, 16 / 9);
     const d = Math.hypot(home.position.x - home.target.x, home.position.y - home.target.y, home.position.z - home.target.z);
@@ -72,8 +95,9 @@ describe('TKT-002 AC-8: OrbitControls distance limits derived from bounds', () =
     expect(d).toBeLessThan(maxDistance);
   });
 
-  it('bigger bounds give bigger limits', () => {
-    const big = { min: { x: -10, y: 0, z: -10 }, max: { x: 10, y: 30, z: 10 } };
-    expect(orbitLimits(big).maxDistance).toBeGreaterThan(orbitLimits(bp.bounds).maxDistance);
+  it('bigger flowers give bigger limits', () => {
+    const big = buildFlower({ ...aster, stem: { ...aster.stem, height: 20 } });
+    expect(orbitLimits(big).maxDistance).toBeGreaterThan(orbitLimits(bp).maxDistance);
+    expect(orbitLimits(big).minDistance).toBeGreaterThan(orbitLimits(bp).minDistance);
   });
 });
