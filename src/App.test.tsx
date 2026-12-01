@@ -92,6 +92,7 @@ describe('TKT-002 AC-4: explode slider and E key', () => {
 
 describe('TKT-002 AC-6: hover tooltip', () => {
   it('shows part label, color label and Langkah n for the hovered brick', () => {
+    useBloom.getState().selectFlower('aster'); // tooltips are for placed bricks only (TKT-005)
     const brick = buildFlower(aster).bricks.find((b) => b.id === 'hub-01')!;
     render(<HoverTooltip hover={{ brick, x: 10, y: 20 }} />);
     const tip = screen.getByRole('tooltip');

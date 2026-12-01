@@ -35,12 +35,15 @@ export function Scene({ onHover, hoverId = null }: Props) {
   const explode = useBloom((s) => s.explode);
   const disassemble = useBloom((s) => s.mode === 'DISASSEMBLE');
   const animating = useAnimatingIds();
+  const invalidate = useThree((s) => s.invalidate);
+  const outlineId = disassemble && blueprint && hoverId && isRemovable(blueprint, placed, hoverId) ? hoverId : null;
+  // Outlines builds its mesh imperatively: ask for a frame when the outline moves (frameloop="demand").
+  useEffect(() => { invalidate(); }, [outlineId, invalidate]);
   if (!blueprint) return null;
   const { min, max } = blueprint.bounds;
   const span = Math.max(max.x - min.x, max.z - min.z, max.y - min.y);
   const cx = (min.x + max.x) / 2;
   const cz = (min.z + max.z) / 2;
-  const outlineId = disassemble && hoverId && isRemovable(blueprint, placed, hoverId) ? hoverId : null;
 
   return (
     <>

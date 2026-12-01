@@ -34,6 +34,13 @@ describe('TKT-005 AC-1: DISASSEMBLE UI', () => {
     act(() => S().setMode('VIEW'));
     expect(screen.getByRole('tooltip').textContent).toContain('Hub');
   });
+
+  it('no tooltip for a brick that was just removed', () => {
+    S().setMode('DISASSEMBLE');
+    render(<HoverTooltip hover={{ brick: brick('petal-L1-01'), x: 0, y: 0 }} />);
+    act(() => { S().remove(['petal-L1-01']); });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
 });
 
 describe('TKT-005 AC-2: Bongkar semua', () => {

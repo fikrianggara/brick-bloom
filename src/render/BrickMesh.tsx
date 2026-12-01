@@ -93,7 +93,8 @@ export function BrickMesh({ brick, explode, bricks, onHover, onPick, outlined = 
       onPointerOut={() => onHover?.(null)}
       onClick={onPick && click}
     >
-      {outlined && <Outlines userData={{ outline: true }} color={WARN} thickness={0.06} />}
+      {/* drei 10.7.9 Outlines: with the default screenspace={false} the shader offsets in drawing-buffer pixels. */}
+      {outlined && <Outlines userData={{ outline: true }} color={WARN} toneMapped={false} thickness={4} />}
     </mesh>
   );
 }
