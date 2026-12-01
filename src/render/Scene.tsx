@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { getDirector } from '../animation/director';
 import { useBloom } from '../state/store';
 import { BrickMesh, type HoverInfo } from './BrickMesh';
+import { Ghost } from './Ghost';
 import { SlotMarkers } from './SlotMarkers';
 
 const NONE: string[] = [];
@@ -23,7 +24,7 @@ interface Props {
   onHover?: (h: HoverInfo | null) => void;
 }
 
-/** Lights + placed (and still-animating) bricks + BUILD slot markers (TRD §4.3). Studio-like environment built locally (no HDR download). */
+/** Lights + placed (and still-animating) bricks + BUILD slot markers + drag ghost (TRD §4.3). Studio-like environment built locally (no HDR download). */
 export function Scene({ onHover }: Props) {
   const blueprint = useBloom((s) => s.blueprint);
   const placed = useBloom((s) => s.placed);
@@ -62,6 +63,7 @@ export function Scene({ onHover }: Props) {
         .filter((b) => placed.has(b.id) || animating.includes(b.id))
         .map((b) => <BrickMesh key={b.id} brick={b} explode={explode} bricks={blueprint.bricks} onHover={onHover} />)}
       <SlotMarkers />
+      <Ghost />
     </>
   );
 }

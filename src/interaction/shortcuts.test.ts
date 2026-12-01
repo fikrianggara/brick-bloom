@@ -202,3 +202,15 @@ describe('TKT-003 AC-10: H marks the next placeNext target for 1.5 s', () => {
     expect(S().hintId).toBeNull();
   });
 });
+
+describe('TKT-004 AC-5: Esc cancels a drag', () => {
+  it('Esc during a drag clears it and places nothing', () => {
+    useBloom.setState({ placed: new Set(), mode: 'BUILD', history: [], future: [], drag: null });
+    useBloom.getState().beginDrag('plate-4x4', 'terracotta');
+    useBloom.getState().updateSnap('base-01');
+    expect(handleKeyDown(key('Escape'))).toBe(true);
+    expect(useBloom.getState().drag).toBeNull();
+    expect(useBloom.getState().placed.size).toBe(0);
+    expect(SHORTCUTS.find((s) => s.keys[0] === 'Esc')!.label).toMatch(/^Batalkan drag/);
+  });
+});

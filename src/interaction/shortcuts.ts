@@ -51,8 +51,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { keys: ['H'], label: 'Petunjuk slot berikutnya', modes: ['BUILD'], hint: 'petunjuk', combos: [{ key: 'h' }], run: () => s().showHint() },
   { keys: ['R'], label: 'Reset kamera', modes: ALL, hint: 'reset kamera', combos: [{ key: 'r' }], run: () => s().resetCamera() },
   {
-    keys: ['Esc'], label: 'Hentikan otomatis / tutup overlay', modes: ALL, combos: [{ key: 'escape' }],
-    run: () => { s().setHelpOpen(false); s().setAutoplay(false); },
+    keys: ['Esc'], label: 'Batalkan drag / hentikan otomatis / tutup overlay', modes: ALL, combos: [{ key: 'escape' }],
+    run: () => { s().cancelDrag(); s().setHelpOpen(false); s().setAutoplay(false); },
   },
   { keys: ['?'], label: 'Daftar shortcut', modes: ALL, hint: 'bantuan', combos: [{ key: '?' }], run: () => s().setHelpOpen(!s().helpOpen) },
 ];

@@ -2,13 +2,15 @@ import { OrbitControls } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { useLayoutEffect, useRef } from 'react';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import { orbitEnabled } from '../state/selectors';
 import { useBloom } from '../state/store';
 import { applyView, computeCameraHome, orbitLimits, viewBounds } from './camera';
 
-/** OrbitControls bounded by the blueprint bounds; snaps to cameraHome on load and on R (AC-5, AC-8). */
+/** OrbitControls bounded by the blueprint bounds; snaps to cameraHome on load and on R (AC-5, AC-8); off while dragging. */
 export function CameraRig() {
   const blueprint = useBloom((s) => s.blueprint);
   const nonce = useBloom((s) => s.cameraResetNonce);
+  const enabled = useBloom(orbitEnabled);
   const get = useThree((s) => s.get);
   const controls = useRef<OrbitControlsImpl>(null);
 
@@ -24,5 +26,5 @@ export function CameraRig() {
 
   if (!blueprint) return null;
   const { minDistance, maxDistance } = orbitLimits(viewBounds(blueprint));
-  return <OrbitControls ref={controls} makeDefault enableDamping minDistance={minDistance} maxDistance={maxDistance} />;
+  return <OrbitControls ref={controls} makeDefault enabled={enabled} enableDamping minDistance={minDistance} maxDistance={maxDistance} />;
 }

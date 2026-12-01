@@ -12,6 +12,7 @@ import { HintBar } from './ui/HintBar';
 import { HoverTooltip } from './ui/HoverTooltip';
 import { StepPanel } from './ui/StepPanel';
 import { Toolbar } from './ui/Toolbar';
+import { Tray } from './ui/Tray';
 import { WebGLFallback } from './ui/WebGLFallback';
 
 export default function App() {
@@ -22,6 +23,7 @@ export default function App() {
 function Viewer() {
   const blueprint = useBloom((s) => s.blueprint);
   const mode = useBloom((s) => s.mode);
+  const dragging = useBloom((s) => s.drag !== null);
   const [hover, setHover] = useState<HoverInfo | null>(null);
 
   useEffect(() => {
@@ -51,8 +53,9 @@ function Viewer() {
           <CompletionOverlay />
         </main>
       </div>
+      <Tray />
       <HintBar />
-      <HoverTooltip hover={hover} />
+      <HoverTooltip hover={dragging ? null : hover} />
       <HelpOverlay />
     </div>
   );
