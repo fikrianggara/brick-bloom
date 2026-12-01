@@ -1,4 +1,5 @@
 import { PerspectiveCamera, Vector3, type Camera } from 'three';
+import { explodedBounds } from '../domain/explode';
 import type { Blueprint, Vec3 } from '../domain/types';
 
 export const CAMERA_FOV = 45;
@@ -8,7 +9,7 @@ const MARGIN = 0.9;
 export type View = Blueprint['cameraHome'];
 
 const v3 = (v: Vec3) => new Vector3(v.x, v.y, v.z);
-const radius = ({ min, max }: Blueprint['bounds']) => v3(max).sub(v3(min)).length() / 2;
+const radius = ({ min, max }: { min: Vec3; max: Vec3 }) => v3(max).sub(v3(min)).length() / 2;
 
 function fits(cam: PerspectiveCamera, bounds: Blueprint['bounds']): boolean {
   const { min, max } = bounds;
@@ -19,22 +20,36 @@ function fits(cam: PerspectiveCamera, bounds: Blueprint['bounds']): boolean {
   return true;
 }
 
+type Bounds = Blueprint['bounds'];
+
+/** Union of the assembled bounds and the fully exploded (f = 1) bounds. */
+export function viewBounds(bp: Blueprint): Bounds {
+  const e = explodedBounds(bp.bricks);
+  const { min, max } = bp.bounds;
+  return {
+    min: { x: Math.min(min.x, e.min.x), y: Math.min(min.y, e.min.y), z: Math.min(min.z, e.min.z) },
+    max: { x: Math.max(max.x, e.max.x), y: Math.max(max.y, e.max.y), z: Math.max(max.z, e.max.z) },
+  };
+}
+
 /**
- * Camera home for the current viewport: the blueprint's `cameraHome` target and
- * viewing direction, pulled back until all 8 bounds corners fit (AC-5).
+ * Camera home for the current viewport (AC-5): looks at the center of
+ * viewBounds along the blueprint's `cameraHome` direction, at the closest
+ * distance where all 8 corners of viewBounds fit (so explode stays in frame).
  */
 export function computeCameraHome(bp: Blueprint, aspect: number, fov = CAMERA_FOV): View {
-  const target = v3(bp.cameraHome.target);
-  const dir = v3(bp.cameraHome.position).sub(target).normalize();
+  const vb = viewBounds(bp);
+  const target = v3(vb.min).add(v3(vb.max)).multiplyScalar(0.5);
+  const dir = v3(bp.cameraHome.position).sub(v3(bp.cameraHome.target)).normalize();
   const cam = new PerspectiveCamera(fov, aspect, 0.1, 1e4);
-  let dist = v3(bp.cameraHome.position).distanceTo(target);
-  for (let i = 0; i < 100; i++) {
+  let dist = radius(vb);
+  for (let i = 0; i < 200; i++) {
     applyView(cam, { position: target.clone().addScaledVector(dir, dist), target });
-    if (fits(cam, bp.bounds)) break;
-    dist *= 1.05;
+    if (fits(cam, vb)) break;
+    dist *= 1.02;
   }
   const p = target.clone().addScaledVector(dir, dist);
-  return { position: { x: p.x, y: p.y, z: p.z }, target: { ...bp.cameraHome.target } };
+  return { position: { x: p.x, y: p.y, z: p.z }, target: { x: target.x, y: target.y, z: target.z } };
 }
 
 /** Move a camera to a view and refresh its matrices. */

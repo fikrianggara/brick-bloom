@@ -4,7 +4,7 @@ import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { act } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useBloom } from '../state/store';
-import { computeCameraHome, orbitLimits } from './camera';
+import { computeCameraHome, orbitLimits, viewBounds } from './camera';
 import { CameraRig } from './CameraRig';
 
 beforeEach(() => {
@@ -37,15 +37,16 @@ describe('TKT-002 AC-5: R returns the camera to cameraHome', () => {
 });
 
 describe('TKT-002 AC-8: OrbitControls zoom limits from bounds', () => {
-  it('controls use orbitLimits(bounds) and target cameraHome.target', async () => {
+  it('controls use orbitLimits(viewBounds) and target the home target', async () => {
     const r = await mount();
     const controls = state.controls as unknown as {
       minDistance: number; maxDistance: number; target: { x: number; y: number; z: number };
     };
     const bp = useBloom.getState().blueprint!;
-    expect(controls.minDistance).toBeCloseTo(orbitLimits(bp.bounds).minDistance);
-    expect(controls.maxDistance).toBeCloseTo(orbitLimits(bp.bounds).maxDistance);
-    expect(controls.target.y).toBeCloseTo(bp.cameraHome.target.y);
+    const home = computeCameraHome(bp, 16 / 9);
+    expect(controls.minDistance).toBeCloseTo(orbitLimits(viewBounds(bp)).minDistance);
+    expect(controls.maxDistance).toBeCloseTo(orbitLimits(viewBounds(bp)).maxDistance);
+    expect(controls.target.y).toBeCloseTo(home.target.y);
     await r.unmount();
   });
 });

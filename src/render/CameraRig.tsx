@@ -3,7 +3,7 @@ import { useThree } from '@react-three/fiber';
 import { useLayoutEffect, useRef } from 'react';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useBloom } from '../state/store';
-import { applyView, computeCameraHome, orbitLimits } from './camera';
+import { applyView, computeCameraHome, orbitLimits, viewBounds } from './camera';
 
 /** OrbitControls bounded by the blueprint bounds; snaps to cameraHome on load and on R (AC-5, AC-8). */
 export function CameraRig() {
@@ -23,6 +23,6 @@ export function CameraRig() {
   }, [blueprint, nonce, get]);
 
   if (!blueprint) return null;
-  const { minDistance, maxDistance } = orbitLimits(blueprint.bounds);
+  const { minDistance, maxDistance } = orbitLimits(viewBounds(blueprint));
   return <OrbitControls ref={controls} makeDefault enableDamping minDistance={minDistance} maxDistance={maxDistance} />;
 }
